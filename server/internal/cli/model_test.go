@@ -225,3 +225,64 @@ func TestFixedFieldsEqual(t *testing.T) {
 		t.Fatal("different hora compares equal")
 	}
 }
+
+func TestMeetingConflicts(t *testing.T) {
+	loc, err := time.LoadLocation("America/La_Paz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	created := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC) // 08:00 local
+	aviso := strp("2026-12-01T13:50:00Z")
+	meeting := func(serie, inicio string, on bool) reunionRow {
+		r := reunionRow{ReunionID: serie + ":" + inicio, SerieID: serie, Inicio: inicio}
+		if on {
+			r.AvisoEn = aviso
+		}
+		return r
+	}
+	once := func(hora string) AlarmaState {
+		return AlarmaState{Titulo: "x", Tipo: "otro", Hora: hora, Fecha: "2026-12-01"}
+	}
+	daily := AlarmaState{Titulo: "x", Tipo: "reunion", Hora: "09:55", Repeticion: &Repeticion{Freq: "DAILY"}}
+	today := meeting("s1", "2026-12-01T14:00:00Z", true) // 10:00 local
+	allDay := meeting("d1", "2026-12-02T00:00:00Z", true)
+	allDay.TodoElDia = true
+	cases := []struct {
+		name string
+		st   AlarmaState
+		rows []reunionRow
+		want []string // serie_id@fire
+	}{
+		{"10 min before an active aviso", once("09:50"), []reunionRow{today}, []string{"s1@2026-12-01T13:50:00Z"}},
+		{"15 min before is inside", once("09:45"), []reunionRow{today}, []string{"s1@2026-12-01T13:45:00Z"}},
+		{"at the start is inside", once("10:00"), []reunionRow{today}, []string{"s1@2026-12-01T14:00:00Z"}},
+		{"16 min before is outside", once("09:44"), []reunionRow{today}, nil},
+		{"after the start is outside", once("10:01"), []reunionRow{today}, nil},
+		{"aviso off (null aviso_en)", once("09:50"), []reunionRow{meeting("c1", "2026-12-01T14:00:00Z", false)}, nil},
+		{"remedio never warns", AlarmaState{Titulo: "x", Tipo: "remedio", Hora: "09:50", Fecha: "2026-12-01", Destinatario: "a", Remedio: "b"}, []reunionRow{today}, nil},
+		{"all-day meeting skipped", AlarmaState{Titulo: "x", Tipo: "otro", Hora: "19:50", Fecha: "2026-12-01"}, []reunionRow{allDay}, nil},
+		{"daily alarm: once per series, later days too", daily, []reunionRow{
+			today,
+			meeting("s1", "2026-12-02T14:00:00Z", true),
+			meeting("s3", "2026-12-05T14:00:00Z", true),
+			meeting("s4", "2026-12-06T15:00:00Z", true), // 11:00 local: 65 min after 09:55
+		}, []string{"s1@2026-12-01T13:55:00Z", "s3@2026-12-05T13:55:00Z"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			hits, err := meetingConflicts(tc.st, created, loc, tc.rows)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, h := range hits {
+				got = append(got, h.row.SerieID+"@"+h.fire)
+			}
+			a, _ := json.Marshal(got)
+			b, _ := json.Marshal(tc.want)
+			if string(a) != string(b) {
+				t.Fatalf("got %s, want %s", a, b)
+			}
+		})
+	}
+}

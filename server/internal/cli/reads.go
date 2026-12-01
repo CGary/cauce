@@ -418,7 +418,7 @@ func reunionesTable(rows []reunionRow, loc *time.Location) string {
 	}
 	_ = tw.Flush()
 	if len(rows) == 0 {
-		return "Ninguna alarma sonó en ese período.\n"
+		return "No hay reuniones en ese período.\n"
 	}
 	return b.String()
 }

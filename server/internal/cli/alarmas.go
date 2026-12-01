@@ -8,8 +8,13 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+
+	"cauce/server/internal/alarmas"
+	"cauce/server/internal/core/event"
+	"cauce/server/internal/core/projection"
 )
 
 var (
@@ -89,7 +94,7 @@ func alarmasCommands() []*command {
 		{
 			Domain: "alarmas", Verb: "create", Kind: "write",
 			Short:       "Create an alarm (alarma_creada v3).",
-			Description: "Creates one alarm as an alarma_creada v3 event with a new UUID v7 alarma_id and device_id cli. Repetition comes from flags (--freq, --interval, --byday, --bymonthday, --count, --until); without --freq it rings once. Use --dry-run to save a plan and review it, then plan apply; --apply sends at once. A remedio needs --destinatario and --remedio. Returns the planned or sent changes.",
+			Description: "Creates one alarm as an alarma_creada v3 event with a new UUID v7 alarma_id and device_id cli. Repetition comes from flags (--freq, --interval, --byday, --bymonthday, --count, --until); without --freq it rings once. Use --dry-run to save a plan and review it, then plan apply; --apply sends at once. A remedio needs --destinatario and --remedio. For any tipo but remedio, a warning names each upcoming Google meeting (serie_id, start) whose aviso is on and that this alarm would ring within 15 min before: edit that meeting's aviso with reuniones aviso instead of keeping both; it never blocks. Returns the planned or sent changes.",
 			Flags:       create,
 			Constraints: remedioIf,
 			Run:         runAlarmasCreate,
@@ -430,10 +435,114 @@ func runAlarmasCreate(c *cmdCtx) (*success, error) {
 		Events:  []PlanEvent{{ID: eid.String(), Type: "alarma_creada", V: vAlarmaCreada, Payload: st.payload()}},
 		Changes: []Change{{Kind: "create", Event: "alarma_creada", AlarmaID: st.AlarmaID}},
 	}
+	warnings, next := c.meetingAvisoWarnings(st, loc)
+	var res *success
+	var serr error
 	if c.flags.bool("dry-run") {
-		return c.dryRun(p, fmt.Sprintf("Would create 1 %s alarm (%s).", st.Tipo, freqLabel(st.Repeticion)))
+		res, serr = c.dryRun(p, fmt.Sprintf("Would create 1 %s alarm (%s).", st.Tipo, freqLabel(st.Repeticion)))
+	} else {
+		res, serr = c.send(p, fmt.Sprintf("Created 1 %s alarm (%s).", st.Tipo, freqLabel(st.Repeticion)))
 	}
-	return c.send(p, fmt.Sprintf("Created 1 %s alarm (%s).", st.Tipo, freqLabel(st.Repeticion)))
+	if serr != nil {
+		return nil, serr
+	}
+	res.Warnings = append(warnings, res.Warnings...)
+	if next != nil && len(res.Next) > 0 {
+		res.Next = append([]NextAction{res.Next[0], *next}, res.Next[1:]...)
+	} else if next != nil {
+		res.Next = []NextAction{*next}
+	}
+	return res, nil
+}
+
+// meetingWindow: an occurrence this long (or less) before a meeting's start
+// most likely duplicates the meeting's own aviso.
+const meetingWindow = 15 * time.Minute
+
+// meetingAvisoWarnings warns, without blocking, when a new alarm that is not a
+// remedio rings within meetingWindow before an upcoming meeting whose aviso is
+// active: the owner twice ended up with an alarm plus the meeting aviso a
+// minute apart under different titles. Titles stay out of the warning (user
+// text, GUIA-CLI-AGENTES rule 8); the serie_id and the start identify it.
+func (c *cmdCtx) meetingAvisoWarnings(st AlarmaState, loc *time.Location) ([]string, *NextAction) {
+	if st.Tipo == "remedio" {
+		return nil, nil // no network read for a remedio
+	}
+	rows, err := c.fetchReuniones()
+	if err != nil {
+		return []string{"Could not read the upcoming Google meetings to check for an aviso next to this alarm (" + err.Message + ")."}, nil
+	}
+	hits, herr := meetingConflicts(st, c.now(), loc, rows)
+	if herr != nil {
+		return []string{"Could not check this alarm against the upcoming Google meetings (" + herr.Error() + ")."}, nil
+	}
+	if len(hits) == 0 {
+		return nil, nil
+	}
+	var warnings []string
+	for _, h := range hits {
+		warnings = append(warnings, fmt.Sprintf(
+			"This alarm rings at %s, within %d min before meeting serie_id %s (starts %s), whose aviso is on. If it is the same meeting, do not keep both: edit the meeting aviso with cauce-cli reuniones aviso --serie-id %s (--minutos-antes N | --apagado) instead of creating this alarm.",
+			localStamp(h.fire, loc), int(meetingWindow/time.Minute), h.row.SerieID, localStamp(h.row.Inicio, loc), h.row.SerieID))
+	}
+	return warnings, &NextAction{
+		Command: "cauce-cli reuniones list --json",
+		Reason:  "Check whether meeting serie_id " + hits[0].row.SerieID + " is the same; then change its aviso with reuniones aviso --serie-id " + hits[0].row.SerieID + ".",
+	}
+}
+
+type meetingConflict struct {
+	row  reunionRow
+	fire string // the alarm occurrence, RFC 3339 UTC
+}
+
+// meetingConflicts returns, for an alarm that is not a remedio, once per serie_id and in meeting order, the timed
+// meetings with an active aviso (aviso_en not null) that have an occurrence of
+// the new alarm in [inicio - meetingWindow, inicio]. The occurrence comes from
+// the alarmas P1 projection run on the would-be alarma_creada alone (with now
+// just before the window), so the CLI does not re-implement the calendar.
+// All-day meetings are skipped: their start is midnight UTC, not a time the
+// owner attends.
+func meetingConflicts(st AlarmaState, created time.Time, loc *time.Location, rows []reunionRow) ([]meetingConflict, error) {
+	if st.Tipo == "remedio" {
+		return nil, nil
+	}
+	if st.AlarmaID == "" {
+		st.AlarmaID = "nueva"
+	}
+	evs := []event.Envelope{{ID: "nueva", Type: "alarma_creada", V: vAlarmaCreada, TS: created.UTC().Format(time.RFC3339), Payload: st.payload()}}
+	tz, _ := json.Marshal(loc.String())
+	seen := map[string]bool{}
+	var out []meetingConflict
+	for _, r := range rows {
+		if r.TodoElDia || r.AvisoEn == nil || seen[r.SerieID] {
+			continue
+		}
+		inicio, err := time.Parse(time.RFC3339, r.Inicio)
+		if err != nil {
+			continue
+		}
+		now, _ := json.Marshal(inicio.Add(-meetingWindow - time.Second).UTC().Format(time.RFC3339))
+		res, err := (alarmas.AlarmasActivas{}).Run(evs, projection.Params{"now": now, "tz": tz})
+		if err != nil {
+			return nil, err
+		}
+		raw, _ := json.Marshal(res)
+		var act []activaRow
+		if err := json.Unmarshal(raw, &act); err != nil {
+			return nil, err
+		}
+		if len(act) == 0 {
+			continue
+		}
+		fire, err := time.Parse(time.RFC3339, act[0].ProximoDisparo)
+		if err != nil || fire.After(inicio) {
+			continue
+		}
+		seen[r.SerieID] = true
+		out = append(out, meetingConflict{row: r, fire: act[0].ProximoDisparo})
+	}
+	return out, nil
 }
 
 // changeFlags are the edit flags that change the state.

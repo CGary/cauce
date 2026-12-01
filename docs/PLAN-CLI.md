@@ -77,6 +77,8 @@ Forma: `cauce-cli <dominio> <verbo> [flags]`. Todos aceptan `--json`, `--no-inpu
 
 **Reuniones de Google.** `alarmas list` las muestra con id `gcal:<reunion_id>`. `alarmas get`, `edit` y `deactivate` rechazan esos ids con `INVALID_ARGUMENT` y sugieren `reuniones aviso`. El schema aceptaría el evento, pero el SPEC dice que las reuniones no se editan desde `alarmas`.
 
+**Alarma junto al aviso de una reunión.** `alarmas create` (cualquier tipo menos `remedio`, en `--dry-run` y en `--apply`) lee `reuniones_proximas` y agrega a `warnings` una entrada por serie si una ocurrencia de la alarma nueva cae entre 15 minutos antes del inicio de una reunión con hora y aviso activo (`aviso_en` no nulo) y ese inicio. La entrada nombra el `serie_id` y el inicio (no el título: es texto del usuario) y sugiere `reuniones aviso --serie-id <id>`; `next_actions` suma `cauce-cli reuniones list --json`. Nunca bloquea la creación. Las ocurrencias salen de la proyección `alarmas_activas` corrida en la CLI sobre el `alarma_creada` planificado, sin copiar el calendario. Si no puede leer las reuniones, lo dice en `warnings` y sigue. `plan apply` no repite el chequeo.
+
 ## Cómo funciona una escritura
 
 ```
@@ -94,6 +96,7 @@ cauce-cli plan apply --plan-id alm_20261124_001 --apply --json
 - `--apply` directo, sin plan previo, también vale para `create`. Arma el evento y lo envía en un paso.
 - Toda respuesta de escritura trae `data.dry_run` y `data.changes[]`.
 - Después de un `--apply`, `warnings` incluye: "llega al teléfono en la próxima sincronización". La CLI no puede forzar al teléfono a sincronizar.
+- `alarmas create` puede sumar un aviso por cada reunión cuyo aviso suena hasta 15 minutos antes de su inicio, junto a la alarma nueva (ver «Alarma junto al aviso de una reunión»).
 
 ## Respuesta JSON (ejemplo)
 

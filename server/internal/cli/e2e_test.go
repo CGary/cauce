@@ -962,3 +962,41 @@ func TestAlarmasHistorial(t *testing.T) {
 	}
 	t.Logf("alarmas historial (human):\n%s", out)
 }
+
+func TestCreateWarnsNextToMeetingAviso(t *testing.T) {
+	h := newHarness(t) // clock 2026-11-24 09:00 local (America/La_Paz)
+	h.seed(
+		`{"id":"m1","user_id":"u1","device_id":"test","type":"reunion_sincronizada","v":1,"ts":"2026-11-24T10:00:00Z",
+		 "payload":{"reunion_id":"ev1:1","serie_id":"ev1","cuenta":"yo@example.com","titulo":"Planificación","inicio":"2026-11-25T15:00:00Z","fin":"2026-11-25T16:00:00Z",
+		 "todo_el_dia":false,"recordatorio_min":30,"estado":"confirmada","respuesta":"aceptada"}}`,
+		`{"id":"m2","user_id":"u1","device_id":"test","type":"reunion_sincronizada","v":1,"ts":"2026-11-24T10:00:00Z",
+		 "payload":{"reunion_id":"col:1","serie_id":"col","cuenta":"yo@example.com","calendario":"colega@example.com","titulo":"Demo de colega","inicio":"2026-11-25T17:00:00Z","fin":"2026-11-25T18:00:00Z",
+		 "todo_el_dia":false,"recordatorio_min":10,"estado":"confirmada","respuesta":"aceptada"}}`,
+	)
+	warned := func(r result) bool { return strings.Contains(fmt.Sprint(r.out["warnings"]), "serie_id ev1") }
+	// 10:50 local is 10 min before the 11:00 meeting, whose aviso is on.
+	planned := h.mustOK("alarmas", "create", "--titulo", "Preparar", "--tipo", "otro", "--hora", "10:50", "--fecha", "2026-11-25", "--dry-run")
+	if !warned(planned) || !strings.Contains(fmt.Sprint(planned.out["warnings"]), "reuniones aviso --serie-id ev1") {
+		t.Fatalf("no meeting warning: %s", planned.stdout)
+	}
+	next, _ := planned.out["next_actions"].([]any)
+	if len(next) != 3 || next[1].(map[string]any)["command"] != "cauce-cli reuniones list --json" ||
+		!strings.HasPrefix(next[0].(map[string]any)["command"].(string), "cauce-cli plan apply") {
+		t.Fatalf("next_actions = %v", next)
+	}
+	applied := h.mustOK("alarmas", "create", "--titulo", "Preparar", "--tipo", "otro", "--hora", "10:50", "--fecha", "2026-11-25", "--apply")
+	if !warned(applied) || applied.data()["accepted"] != float64(1) {
+		t.Fatalf("apply: %s", applied.stdout)
+	}
+	// The colleague's meeting has no aviso by default: no warning at 12:50.
+	quiet := h.mustOK("alarmas", "create", "--titulo", "Otra", "--tipo", "otro", "--hora", "12:50", "--fecha", "2026-11-25", "--dry-run")
+	if strings.Contains(fmt.Sprint(quiet.out["warnings"]), "serie_id") || hasNext(quiet, "cauce-cli reuniones list") {
+		t.Fatalf("unexpected meeting warning: %s", quiet.stdout)
+	}
+	// A remedio never warns.
+	rem := h.mustOK("alarmas", "create", "--titulo", "Ibuprofeno", "--tipo", "remedio", "--hora", "10:50", "--fecha", "2026-11-25",
+		"--destinatario", "Ana", "--remedio", "Ibuprofeno", "--dry-run")
+	if warned(rem) {
+		t.Fatalf("remedio warned: %s", rem.stdout)
+	}
+}

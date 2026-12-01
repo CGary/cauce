@@ -20,7 +20,7 @@ class CalendarioGoogleFixturesTest {
         val schemaDir = File(System.getProperty("cauce.schemaDir") ?: error("Missing -Dcauce.schemaDir"))
         val fixturesDir = schemaDir.resolve("features/calendario_google/fixtures")
         val files = fixturesDir.walkTopDown().filter { it.isFile && it.extension == "json" }.sortedBy { it.path }.toList()
-        assertEquals(9, files.size, "expected 9 calendario_google fixtures, found ${files.map { it.name }}")
+        assertEquals(10, files.size, "expected 10 calendario_google fixtures, found ${files.map { it.name }}")
 
         val registry = ProjectionRegistry(CalendarioGoogleFeatureModule().projections)
         val failures = files.mapNotNull { file ->

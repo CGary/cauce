@@ -205,7 +205,7 @@ func (ReunionesProximas) Run(events []event.Envelope, params projection.Params) 
 			Inicio:    r.inicio.UTC().Format(time.RFC3339),
 			Fin:       r.fin.UTC().Format(time.RFC3339),
 			TodoElDia: r.todoElDia, Aviso: av,
-			CalendarioPropio:      r.calendario == nil || *r.calendario == r.cuenta,
+			CalendarioPropio:      r.propio(),
 			RecordatorioGoogleMin: r.recordatorio,
 		}
 		if en != nil {
@@ -223,8 +223,15 @@ func (ReunionesProximas) Run(events []event.Envelope, params projection.Params) 
 	return out, nil
 }
 
+// propio: the occurrence comes from the account's own calendar (calendario
+// equals cuenta, or is missing), SPEC P1 `calendario_propio`.
+func (r *reunion) propio() bool {
+	return r.calendario == nil || *r.calendario == r.cuenta
+}
+
 // avisoVigente applies the aviso rule of SPEC section 4: edited (apagado /
 // minutos_antes / hora) wins; else all-day 08:00 local (Google ignored); else
+// a timed meeting from someone else's calendar is off by default (2.11); else
 // the Google reminder; else 10 minutes before. A nil time is `aviso_en: null`.
 func (r *reunion) avisoVigente(ed *avisoEditado, loc *time.Location) (aviso, *time.Time, error) {
 	y, m, d := r.inicio.In(loc).Date()
@@ -253,6 +260,9 @@ func (r *reunion) avisoVigente(ed *avisoEditado, loc *time.Location) (aviso, *ti
 	if r.todoElDia {
 		t := horaLocal(y, m, d, 8, 0, loc)
 		return aviso{Origen: "defecto", Hora: "08:00"}, &t, nil
+	}
+	if !r.propio() {
+		return aviso{Origen: "defecto", Apagado: true}, nil, nil
 	}
 	if r.recordatorio != nil {
 		return aviso{Origen: "google", MinutosAntes: r.recordatorio}, minus(*r.recordatorio), nil

@@ -23,7 +23,7 @@ class AlarmasFixturesTest {
         )
         val fixturesDir = schemaDir.resolve("features/alarmas/fixtures")
         val files = fixturesDir.walkTopDown().filter { it.isFile && it.extension == "json" }.sortedBy { it.path }.toList()
-        assertEquals(24, files.size, "expected 24 alarmas fixtures, found ${files.map { it.name }}")
+        assertEquals(25, files.size, "expected 25 alarmas fixtures, found ${files.map { it.name }}")
 
         val registry = ProjectionRegistry(AlarmasFeatureModule().projections)
         val failures = files.mapNotNull { file ->

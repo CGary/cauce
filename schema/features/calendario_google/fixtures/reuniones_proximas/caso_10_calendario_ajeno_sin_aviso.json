@@ -1,0 +1,251 @@
+{
+  "projection": "calendario_google.reuniones_proximas",
+  "params": {
+    "now": "2026-12-01T12:00:00Z",
+    "tz": "America/La_Paz"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "c1",
+        "serie_id": "c1",
+        "cuenta": "yo@example.com",
+        "calendario": "colega@example.com",
+        "titulo": "Planificación del equipo de colega",
+        "inicio": "2026-12-01T14:00:00Z",
+        "fin": "2026-12-01T15:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "c2:1",
+        "serie_id": "c2",
+        "cuenta": "yo@example.com",
+        "calendario": "colega@example.com",
+        "titulo": "Seguimiento con colega",
+        "inicio": "2026-12-01T16:00:00Z",
+        "fin": "2026-12-01T16:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": null,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "c2:2",
+        "serie_id": "c2",
+        "cuenta": "yo@example.com",
+        "calendario": "colega@example.com",
+        "titulo": "Seguimiento con colega",
+        "inicio": "2026-12-08T16:00:00Z",
+        "fin": "2026-12-08T16:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": null,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "aviso_reunion_editado",
+      "v": 1,
+      "ts": "2026-12-01T11:00:00Z",
+      "payload": {
+        "serie_id": "c2",
+        "minutos_antes": 5
+      }
+    },
+    {
+      "id": "e5",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "c3",
+        "serie_id": "c3",
+        "cuenta": "yo@example.com",
+        "calendario": "colega@example.com",
+        "titulo": "Retro de colega",
+        "inicio": "2026-12-01T17:00:00Z",
+        "fin": "2026-12-01T18:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 15,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e6",
+      "type": "aviso_reunion_editado",
+      "v": 1,
+      "ts": "2026-12-01T10:30:00Z",
+      "payload": {
+        "serie_id": "c3",
+        "minutos_antes": 20
+      }
+    },
+    {
+      "id": "e7",
+      "type": "aviso_reunion_editado",
+      "v": 1,
+      "ts": "2026-12-01T11:00:00Z",
+      "payload": {
+        "serie_id": "c3",
+        "apagado": true
+      }
+    },
+    {
+      "id": "e8",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "p1",
+        "serie_id": "p1",
+        "cuenta": "yo@example.com",
+        "calendario": "yo@example.com",
+        "titulo": "Revisión propia",
+        "inicio": "2026-12-01T18:00:00Z",
+        "fin": "2026-12-01T18:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": null,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e9",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-12-01T10:00:00Z",
+      "payload": {
+        "reunion_id": "c4",
+        "serie_id": "c4",
+        "cuenta": "yo@example.com",
+        "calendario": "colega@example.com",
+        "titulo": "Viaje de colega",
+        "inicio": "2026-12-03T00:00:00Z",
+        "fin": "2026-12-04T00:00:00Z",
+        "todo_el_dia": true,
+        "recordatorio_min": null,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "reunion_id": "c1",
+      "serie_id": "c1",
+      "cuenta": "yo@example.com",
+      "titulo": "Planificación del equipo de colega",
+      "inicio": "2026-12-01T14:00:00Z",
+      "fin": "2026-12-01T15:00:00Z",
+      "todo_el_dia": false,
+      "aviso": {
+        "origen": "defecto",
+        "apagado": true
+      },
+      "aviso_en": null,
+      "calendario_propio": false,
+      "recordatorio_google_min": 10
+    },
+    {
+      "reunion_id": "c2:1",
+      "serie_id": "c2",
+      "cuenta": "yo@example.com",
+      "titulo": "Seguimiento con colega",
+      "inicio": "2026-12-01T16:00:00Z",
+      "fin": "2026-12-01T16:30:00Z",
+      "todo_el_dia": false,
+      "aviso": {
+        "origen": "cauce",
+        "minutos_antes": 5
+      },
+      "aviso_en": "2026-12-01T15:55:00Z",
+      "calendario_propio": false,
+      "recordatorio_google_min": null
+    },
+    {
+      "reunion_id": "c3",
+      "serie_id": "c3",
+      "cuenta": "yo@example.com",
+      "titulo": "Retro de colega",
+      "inicio": "2026-12-01T17:00:00Z",
+      "fin": "2026-12-01T18:00:00Z",
+      "todo_el_dia": false,
+      "aviso": {
+        "origen": "cauce",
+        "apagado": true
+      },
+      "aviso_en": null,
+      "calendario_propio": false,
+      "recordatorio_google_min": 15
+    },
+    {
+      "reunion_id": "p1",
+      "serie_id": "p1",
+      "cuenta": "yo@example.com",
+      "titulo": "Revisión propia",
+      "inicio": "2026-12-01T18:00:00Z",
+      "fin": "2026-12-01T18:30:00Z",
+      "todo_el_dia": false,
+      "aviso": {
+        "origen": "defecto",
+        "minutos_antes": 10
+      },
+      "aviso_en": "2026-12-01T17:50:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": null
+    },
+    {
+      "reunion_id": "c4",
+      "serie_id": "c4",
+      "cuenta": "yo@example.com",
+      "titulo": "Viaje de colega",
+      "inicio": "2026-12-03T00:00:00Z",
+      "fin": "2026-12-04T00:00:00Z",
+      "todo_el_dia": true,
+      "aviso": {
+        "origen": "defecto",
+        "hora": "08:00"
+      },
+      "aviso_en": "2026-12-03T12:00:00Z",
+      "calendario_propio": false,
+      "recordatorio_google_min": null
+    },
+    {
+      "reunion_id": "c2:2",
+      "serie_id": "c2",
+      "cuenta": "yo@example.com",
+      "titulo": "Seguimiento con colega",
+      "inicio": "2026-12-08T16:00:00Z",
+      "fin": "2026-12-08T16:30:00Z",
+      "todo_el_dia": false,
+      "aviso": {
+        "origen": "cauce",
+        "minutos_antes": 5
+      },
+      "aviso_en": "2026-12-08T15:55:00Z",
+      "calendario_propio": false,
+      "recordatorio_google_min": null
+    }
+  ]
+}

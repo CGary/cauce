@@ -110,7 +110,7 @@ internal object ReunionesProximas : Projection<List<ReunionProxima>> {
                     todoElDia = r.todoElDia,
                     aviso = aviso,
                     avisoEn = at?.let(UTC_FORMAT::format),
-                    calendarioPropio = r.calendario == null || r.calendario == r.cuenta,
+                    calendarioPropio = r.propio(),
                     recordatorioGoogleMin = r.recordatorioMin,
                 )
             }
@@ -161,7 +161,9 @@ private fun meetingDay(r: ReunionSincronizada, zone: ZoneId): LocalDate {
 private fun atHora(date: LocalDate, hora: String, zone: ZoneId): Instant =
     ZonedDateTime.of(date, LocalTime.parse(hora), zone).toInstant()
 
-/** SPEC section 4 cascade: edit, then all-day 08:00, then Google reminder, then 10 minutes. */
+internal fun ReunionSincronizada.propio(): Boolean = calendario == null || calendario == cuenta
+
+/** SPEC section 4 cascade: edit, then all-day 08:00, then other-calendar off, then Google reminder, then 10 minutes. */
 internal fun resolveAviso(
     r: ReunionSincronizada,
     edit: AvisoReunionEditado?,
@@ -178,6 +180,8 @@ internal fun resolveAviso(
     if (r.todoElDia) {
         return AvisoVigente(origen = "defecto", hora = "08:00") to atHora(meetingDay(r, zone), "08:00", zone)
     }
+    // 2.11: a timed meeting from someone else's calendar is off by default.
+    if (!r.propio()) return AvisoVigente(origen = "defecto", apagado = true) to null
     r.recordatorioMin?.let {
         return AvisoVigente(origen = "google", minutosAntes = it) to inicio.minus(it.toLong(), ChronoUnit.MINUTES)
     }

@@ -80,6 +80,8 @@ type atendidaEvento struct {
 // wins, like the alarms.
 type reunion struct {
 	serieID      string
+	cuenta       string
+	calendario   *string
 	titulo       string
 	inicio       time.Time
 	todoElDia    bool
@@ -194,14 +196,16 @@ func indexar(events []event.Envelope) (*indice, error) {
 			})
 		case "reunion_sincronizada":
 			var p struct {
-				ReunionID       string `json:"reunion_id"`
-				SerieID         string `json:"serie_id"`
-				Titulo          string `json:"titulo"`
-				Inicio          string `json:"inicio"`
-				TodoElDia       bool   `json:"todo_el_dia"`
-				RecordatorioMin *int   `json:"recordatorio_min"`
-				Estado          string `json:"estado"`
-				Respuesta       string `json:"respuesta"`
+				ReunionID       string  `json:"reunion_id"`
+				SerieID         string  `json:"serie_id"`
+				Cuenta          string  `json:"cuenta"`
+				Calendario      *string `json:"calendario"`
+				Titulo          string  `json:"titulo"`
+				Inicio          string  `json:"inicio"`
+				TodoElDia       bool    `json:"todo_el_dia"`
+				RecordatorioMin *int    `json:"recordatorio_min"`
+				Estado          string  `json:"estado"`
+				Respuesta       string  `json:"respuesta"`
 			}
 			if err := json.Unmarshal(ev.Payload, &p); err != nil {
 				return nil, fmt.Errorf("event %s: %w", ev.ID, err)
@@ -225,6 +229,8 @@ func indexar(events []event.Envelope) (*indice, error) {
 			if st.ts.IsZero() || !ts.Before(st.ts) {
 				*st = reunion{
 					serieID:      p.SerieID,
+					cuenta:       p.Cuenta,
+					calendario:   p.Calendario,
 					titulo:       p.Titulo,
 					inicio:       inicio,
 					todoElDia:    p.TodoElDia,
@@ -420,8 +426,10 @@ func (AlarmasActivas) Run(events []event.Envelope, params projection.Params) (an
 
 // avisoEn applies the aviso rule of calendario_google section 4 verbatim:
 // edited (apagado / minutos_antes / hora) wins over the all-day default
-// (08:00), the Google reminder and the 10-minute fallback. ok=false is an
-// edited `apagado`: the meeting does not sound at all.
+// (08:00), the off-by-default of a timed meeting from someone else's
+// calendar (calendario present and != cuenta, calendario_google 2.11), the
+// Google reminder and the 10-minute fallback. ok=false is an `apagado`
+// (edited or by default): the meeting does not sound at all.
 func (r *reunion) avisoEn(ed *avisoEditado, loc *time.Location) (time.Time, bool, error) {
 	y, m, d := r.inicio.In(loc).Date()
 	if r.todoElDia {
@@ -443,6 +451,9 @@ func (r *reunion) avisoEn(ed *avisoEditado, loc *time.Location) (time.Time, bool
 	}
 	if r.todoElDia {
 		return horaLocal(y, m, d, 8, 0, loc), true, nil
+	}
+	if r.calendario != nil && *r.calendario != r.cuenta {
+		return time.Time{}, false, nil
 	}
 	if r.recordatorio != nil {
 		return r.inicio.Add(-time.Duration(*r.recordatorio) * time.Minute), true, nil

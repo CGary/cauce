@@ -99,9 +99,9 @@
       "todo_el_dia": false,
       "aviso": {
         "origen": "defecto",
-        "minutos_antes": 10
+        "apagado": true
       },
-      "aviso_en": "2026-12-01T15:50:00Z",
+      "aviso_en": null,
       "calendario_propio": false,
       "recordatorio_google_min": null
     },

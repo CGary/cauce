@@ -21,7 +21,7 @@
         "recordatorio_min": 30,
         "estado": "confirmada",
         "respuesta": "aceptada",
-        "calendario": "Trabajo"
+        "calendario": "ana.trabajo@example.com"
       }
     },
     {
@@ -57,7 +57,7 @@
         "minutos_antes": 30
       },
       "aviso_en": "2026-11-02T13:30:00Z",
-      "calendario_propio": false,
+      "calendario_propio": true,
       "recordatorio_google_min": 30
     },
     {

@@ -4,7 +4,7 @@
 |--------------|-------|
 | id           | `alarmas` |
 | estado       | `activo` |
-| versión spec | `14` |
+| versión spec | `15` |
 | superficies  | `android`, `web` |
 
 ## 1. Problema
@@ -23,8 +23,8 @@ Las alarmas del reloj del teléfono no saben *para qué* suenan: no registran si
 6. Una alarma cuyo calendario tiene fin (`count` o `until`) se desactiva sola después de su último disparo (→ `alarma_desactivada`, motivo `fin_tratamiento`). Una alarma sin repetición (`null`) se desactiva al atenderse (motivo `una_vez_atendida`).
 7. Las alarmas sobreviven al reinicio del teléfono: al arrancar, la app reprograma todas las activas (→ P1). Además, tras un pull de sync que traiga `alarma_creada`, `alarma_modificada`, `alarma_desactivada`, `reunion_sincronizada`, `reunion_eliminada_en_origen` o `aviso_reunion_editado`, la app recomputa P1 y reprograma: si no, una alarma creada en la web (o un aviso editado allí) nunca sonaría.
 8. Una alarma desactivada no se borra: su historial de dosis sigue visible.
-9. La web es consola de administración: crea, edita, desactiva y carga en bloque alarmas. Sus eventos entran por el sync genérico (`POST /sync/push`, `device_id: "web"`); el teléfono los recibe en el próximo pull (cada 15 min, al abrir la app o con el botón Sincronizar).
-10. Las reuniones de Google que trae `calendario_google` también suenan aquí, como alarmas de tipo `reunion` de un solo disparo (→ P1): el disparo es el `aviso_en` que define esa spec (recordatorio heredado de Google, editado en cauce o 10 min antes). Se atienden igual que cualquier alarma (reglas 3 y 5). No se crean, editan ni desactivan desde `alarmas`: su aviso se edita en `calendario_google` y desaparecen solas cuando pasa el aviso o cuando la reunión se elimina en Google.
+9. La web es consola de administración: crea, edita, desactiva y carga en bloque alarmas. Sus eventos entran por el sync genérico (`POST /sync/push`, `device_id: "web"`); el teléfono los recibe en el próximo pull (cada 15 min, al abrir la app —como mucho una vez por minuto—, unos segundos después de escribir un evento en el teléfono, o con el botón Sincronizar).
+10. Las reuniones de Google que trae `calendario_google` también suenan aquí, como alarmas de tipo `reunion` de un solo disparo (→ P1): el disparo es el `aviso_en` que define esa spec (recordatorio heredado de Google, editado en cauce o 10 min antes). Una reunión con hora del calendario de otra persona (`calendario` distinto de `cuenta`) no suena salvo que su aviso se haya editado (`calendario_google` 2.11). Se atienden igual que cualquier alarma (reglas 3 y 5). No se crean, editan ni desactivan desde `alarmas`: su aviso se edita en `calendario_google` y desaparecen solas cuando pasa el aviso o cuando la reunión se elimina en Google.
 
 ## 3. Eventos
 
@@ -67,7 +67,7 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 - **Params:** `now`, `tz`
 - **Salida:** `[{ alarma_id, titulo, tipo, hora, fecha?: "AAAA-MM-DD", repeticion, proximo_disparo: datetime, restantes?: int }]` ordenado por `proximo_disparo` asc; empates por `alarma_id`.
 - **Reglas:** 2.1, 2.6, 2.7, 2.10. Una alarma aparece si no tiene `alarma_desactivada` y su calendario tiene al menos un disparo estrictamente posterior a `now`; ese disparo es `proximo_disparo`.
-- **Reuniones de Google (2.10):** por cada reunión vigente según la spec de `calendario_google` §4 (último evento por `ts` entre `reunion_sincronizada` y `reunion_eliminada_en_origen`; `estado: confirmada`; `respuesta` distinta de `rechazada`) cuyo `aviso_en` (misma regla, aplicada tal cual: editado > todo el día 08:00 > recordatorio de Google > 10 min) es estrictamente posterior a `now`, P1 agrega `{ alarma_id: "gcal:" + reunion_id, titulo, tipo: "reunion", hora: HH:MM local de aviso_en, repeticion: null, proximo_disparo: aviso_en }`, sin `restantes`. Un aviso `apagado` o ya pasado no aparece. Estas entradas no tienen `alarma_creada` ni `alarma_desactivada`; `alarma_disparada` y `alarma_atendida` las referencian por ese `alarma_id`.
+- **Reuniones de Google (2.10):** por cada reunión vigente según la spec de `calendario_google` §4 (último evento por `ts` entre `reunion_sincronizada` y `reunion_eliminada_en_origen`; `estado: confirmada`; `respuesta` distinta de `rechazada`) cuyo `aviso_en` (misma regla, aplicada tal cual: editado > todo el día 08:00 > calendario ajeno sin aviso > recordatorio de Google > 10 min; calendario ajeno = `calendario` presente y distinto de `cuenta`) es estrictamente posterior a `now`, P1 agrega `{ alarma_id: "gcal:" + reunion_id, titulo, tipo: "reunion", hora: HH:MM local de aviso_en, repeticion: null, proximo_disparo: aviso_en }`, sin `restantes`. Un aviso `apagado` (editado, o por defecto en un calendario ajeno) o ya pasado no aparece. Estas entradas no tienen `alarma_creada` ni `alarma_desactivada`; `alarma_disparada` y `alarma_atendida` las referencian por ese `alarma_id`.
 - `fecha`: la `fecha` del estado vigente, tal cual; la clave se omite si el estado no la trae (y en las entradas `gcal:`). Está para que un editor pueda reenviar el calendario sin cambios (2.2): sin ella, un `alarma_modificada` no puede conservar el ancla.
 - `restantes`: número de disparos del calendario con instante `>= proximo_disparo`, contando `proximo_disparo` mismo. Se incluye solo cuando `repeticion.count` está definido; en los demás casos la clave se omite (no es `null`). Una alarma cuyo calendario terminó no aparece en P1.
 
@@ -184,6 +184,7 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 | P1 | `caso_10_mensual_count_restantes` | mensual con `count 5`: dos disparos ya pasaron, `proximo_disparo` es el tercero y `restantes = 3` |
 | P1 | `caso_12_fecha_puntual_y_serie` | `alarma_creada.v3` con `fecha`: una puntual dentro de 12 días aparece con `proximo_disparo` ese día; una puntual con `fecha` ya pasada no aparece; una `WEEKLY byday` con `fecha` futura ancla ahí (no en la creación); un v2 sin `fecha` sigue igual |
 | P1 | `caso_11_reunion_google` | una reunión de Google con recordatorio aparece como `gcal:<reunion_id>`, tipo `reunion`, `repeticion: null`, `proximo_disparo = aviso_en`, intercalada por `proximo_disparo` con una alarma propia; una rechazada, una con aviso `apagado` y una cuyo aviso ya pasó no aparecen (2.10) |
+| P1 | `caso_14_reunion_calendario_ajeno` | una reunión con hora del calendario de un colega no aparece aunque tenga recordatorio en Google; otra del colega con `minutos_antes` editado sí; una de todo el día del colega sigue a las 08:00; una propia con recordatorio sigue igual (2.10, `calendario_google` 2.11) |
 | P1 | `caso_13_remedio_correccion_de_textos` | dos remedios `HOURLY count 15` a mitad de tratamiento, uno con `fecha` y otro sin ella, reciben un `alarma_modificada` que solo corrige textos: `proximo_disparo` y `restantes` son los del calendario original; la fila con `fecha` la trae y la otra no (2.2) |
 | P2 | `caso_01_tratamiento_completo` | `count 15` → 15 esperadas, 15 dadas |
 | P2 | `caso_02_con_ignoradas` | 15 esperadas, 13 dadas, 2 ignoradas |
@@ -244,6 +245,8 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 - (agente) v14, P4 `historial_disparos` (pedido del dueño): para ver cuánto tardó en atenderse cada disparo y cuáles quedaron sin respuesta. Se implementa en el servidor y en Android, como P3, porque el runner de conformidad de Android corre todos los fixtures del feature; la app y la web no la muestran todavía. La lee `cauce-cli alarmas historial`, que convierte `--desde AAAA-MM-DD` en la medianoche local de ese día (zona de la config) y la muestra para personas como `27/11 08:15  despertar  ignorada  120 s`, con la hora local de `programada_para`.
 - (agente) v14, en P4 `desde` filtra por `disparada_at` y no hay tope superior: `now` solo fija el `desde` por defecto. El `limit` se aplica después de filtrar y ordenar. Por HTTP `limit` llega como texto y se acepta igual que un número.
 
+- (agente) v15, la regla de calendario ajeno se lee del mismo `reunion_sincronizada` que ya se consume (`cuenta`, `calendario`); no hace falta evento nuevo. Una reunión ajena sin aviso no programa nada en el teléfono; al editarle un aviso, el pull trae `aviso_reunion_editado` y se reprograma como cualquier edición (2.7).
+
 ## 9. Changelog
 
 - `v1` — 2026-10-22 — creación. Fixtures iniciales escritos a mano junto con los schemas.
@@ -260,3 +263,4 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 - `v12` — 2026-11-26 — La lista de alarmas deja de mostrar «Último evento»: el estado de sincronización está en el Inicio (D22). Sin cambios de eventos, proyecciones ni fixtures.
 - `v13` — 2026-11-27 — Android sin cambios de eventos, proyecciones ni fixtures: el corte de 2 min cuenta desde el último `alarma_disparada` y un timeout de respaldo que llega antes se reprograma (ColorOS lo entregaba a los ~5 s); Hecho y Posponer de la pantalla de alarma se confirman manteniéndolos ~1 s, contra toques en el bolsillo (2.3, §5, §8).
 - `v14` — 2026-12-01 — proyección nueva P4 `historial_disparos`: por ocurrencia disparada, cuándo sonó, qué se hizo (`hecho`, `pospuesta`, `ignorada` o nada aún), a los cuántos segundos y cuántas veces se pospuso; filtros `desde`, `alarma_id` y `limit`. Servidor y Android (conformidad); `cauce-cli alarmas historial` la lee. Sin cambios de eventos. Cuatro fixtures nuevos.
+- `v15` — 2026-12-01 — las reuniones con hora de un calendario ajeno (`calendario` distinto de `cuenta`) ya no suenan por defecto: P1 no agrega su entrada `gcal:` salvo que su aviso se haya editado (`calendario_google` v5, 2.11). Sin cambios de eventos. Fixture P1 nuevo `caso_14_reunion_calendario_ajeno`. Lanzamiento conjunto con `calendario_google` v5. Aclaración en 1.9: cuándo el teléfono hace pull (al abrir la app como mucho una vez por minuto, unos segundos después de escribir un evento, o con Sincronizar).

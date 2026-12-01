@@ -323,6 +323,7 @@ private data class LiveReunion(
     val reunionId: String,
     val serieId: String,
     val cuenta: String,
+    val calendario: String?,
     val titulo: String,
     val inicio: String,
     val fin: String,
@@ -389,6 +390,7 @@ private fun readReunion(event: Envelope): LiveReunion {
         reunionId = payload.string("reunion_id"),
         serieId = payload.string("serie_id"),
         cuenta = payload.string("cuenta"),
+        calendario = payload.stringOrNull("calendario"),
         titulo = payload.string("titulo"),
         inicio = inicio,
         fin = payload.string("fin"),
@@ -431,6 +433,10 @@ private fun resolveAviso(
         val hora = "08:00"
         val at = atHora(meetingDay(reunion, zone), LocalTime.parse(hora), zone)
         return AvisoReunion(origen = "defecto", hora = hora) to at
+    }
+    // calendario_google 2.11: a timed meeting from someone else's calendar is off by default.
+    if (reunion.calendario != null && reunion.calendario != reunion.cuenta) {
+        return AvisoReunion(origen = "defecto", apagado = true) to null
     }
     reunion.recordatorioMin?.let { minutes ->
         return AvisoReunion(origen = "google", minutosAntes = minutes) to

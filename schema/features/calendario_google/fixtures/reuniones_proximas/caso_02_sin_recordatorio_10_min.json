@@ -37,7 +37,9 @@
         "origen": "defecto",
         "minutos_antes": 10
       },
-      "aviso_en": "2026-11-04T12:50:00Z"
+      "aviso_en": "2026-11-04T12:50:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": null
     }
   ]
 }

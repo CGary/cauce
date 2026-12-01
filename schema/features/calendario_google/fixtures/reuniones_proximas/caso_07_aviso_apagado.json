@@ -47,7 +47,9 @@
         "origen": "cauce",
         "apagado": true
       },
-      "aviso_en": null
+      "aviso_en": null,
+      "calendario_propio": true,
+      "recordatorio_google_min": 15
     }
   ]
 }

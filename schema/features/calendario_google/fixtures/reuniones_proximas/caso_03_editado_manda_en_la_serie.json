@@ -83,7 +83,9 @@
         "origen": "cauce",
         "minutos_antes": 5
       },
-      "aviso_en": "2026-11-03T12:55:00Z"
+      "aviso_en": "2026-11-03T12:55:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": 60
     },
     {
       "reunion_id": "s1-b",
@@ -97,7 +99,9 @@
         "origen": "cauce",
         "minutos_antes": 5
       },
-      "aviso_en": "2026-11-10T12:55:00Z"
+      "aviso_en": "2026-11-10T12:55:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": 30
     }
   ]
 }

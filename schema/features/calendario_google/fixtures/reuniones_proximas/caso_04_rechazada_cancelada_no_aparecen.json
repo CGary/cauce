@@ -91,7 +91,9 @@
         "origen": "google",
         "minutos_antes": 10
       },
-      "aviso_en": "2026-11-02T16:50:00Z"
+      "aviso_en": "2026-11-02T16:50:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": 10
     },
     {
       "reunion_id": "r4",
@@ -105,7 +107,9 @@
         "origen": "google",
         "minutos_antes": 10
       },
-      "aviso_en": "2026-11-02T17:50:00Z"
+      "aviso_en": "2026-11-02T17:50:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": 10
     }
   ]
 }

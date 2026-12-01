@@ -74,6 +74,11 @@ internal data class ReunionProxima(
     val aviso: AvisoVigente,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @SerialName("aviso_en") val avisoEn: String?,
+    /** From the account's own calendar (`calendario == cuenta`, or no `calendario`); SPEC §4 P1. */
+    @SerialName("calendario_propio") val calendarioPropio: Boolean,
+    /** `recordatorio_min` verbatim: rung by the Google Calendar app, not by cauce. */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    @SerialName("recordatorio_google_min") val recordatorioGoogleMin: Int?,
 )
 
 internal object ReunionesProximas : Projection<List<ReunionProxima>> {
@@ -105,6 +110,8 @@ internal object ReunionesProximas : Projection<List<ReunionProxima>> {
                     todoElDia = r.todoElDia,
                     aviso = aviso,
                     avisoEn = at?.let(UTC_FORMAT::format),
+                    calendarioPropio = r.calendario == null || r.calendario == r.cuenta,
+                    recordatorioGoogleMin = r.recordatorioMin,
                 )
             }
             .sortedWith(compareBy({ Instant.parse(it.inicio) }, { it.reunionId }))

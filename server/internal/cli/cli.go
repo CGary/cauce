@@ -87,6 +87,10 @@ type success struct {
 	Data     any
 	Warnings []string
 	Next     []NextAction
+	// Human, when set, is printed instead of the indented envelope if the
+	// caller did not pass --json (GUIA-CLI-AGENTES: human rendering lives
+	// behind the absence of --json; agents never parse it).
+	Human string
 }
 
 type command struct {
@@ -317,6 +321,10 @@ func Run(args []string, env Env) (code int) {
 	if env2.Data == nil {
 		env2.Data = map[string]any{}
 	}
+	if !jsonOut && res.Human != "" {
+		writeHuman(env.Stdout, res)
+		return exitOK
+	}
 	writeEnvelope(env, jsonOut, env2)
 	return exitOK
 }
@@ -382,6 +390,18 @@ func runTopLevel(env Env, jsonOut bool, positional, rest []string) int {
 	e := (&cliError{Code: CodeInvalidArgument, Message: msg, Allowed: commandNames()}).fix("cauce-cli --schema")
 	writeEnvelope(env, jsonOut, errorEnvelope("cauce-cli", nil, e))
 	return exitUs
+}
+
+// writeHuman prints the summary, the human rendering and the warnings.
+func writeHuman(w io.Writer, res *success) {
+	fmt.Fprintln(w, res.Summary)
+	if !strings.HasSuffix(res.Human, "\n") {
+		res.Human += "\n"
+	}
+	fmt.Fprint(w, res.Human)
+	for _, warn := range res.Warnings {
+		fmt.Fprintln(w, "warning: "+warn)
+	}
 }
 
 func writeEnvelope(env Env, jsonOut bool, e *Envelope) {

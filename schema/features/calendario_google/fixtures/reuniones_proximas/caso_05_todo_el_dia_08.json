@@ -65,7 +65,9 @@
         "origen": "defecto",
         "hora": "08:00"
       },
-      "aviso_en": "2026-11-05T12:00:00Z"
+      "aviso_en": "2026-11-05T12:00:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": 1440
     },
     {
       "reunion_id": "d2",
@@ -79,7 +81,9 @@
         "origen": "cauce",
         "hora": "07:00"
       },
-      "aviso_en": "2026-11-06T11:00:00Z"
+      "aviso_en": "2026-11-06T11:00:00Z",
+      "calendario_propio": true,
+      "recordatorio_google_min": null
     }
   ]
 }

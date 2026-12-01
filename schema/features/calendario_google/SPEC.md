@@ -4,7 +4,7 @@
 |--------------|-------|
 | id           | `calendario_google` |
 | estado       | `activo` |
-| versión spec | `3` |
+| versión spec | `4` |
 | superficies  | `android`, `web` |
 
 ## 1. Problema
@@ -53,8 +53,10 @@ Convenciones: todo `datetime` es RFC 3339 en UTC (`...Z`). La zona local entra c
 ### P1. `reuniones_proximas`
 - **Entrada:** `reunion_sincronizada`, `reunion_eliminada_en_origen`, `aviso_reunion_editado`
 - **Params:** `now`, `tz`
-- **Salida:** `[{ reunion_id, serie_id, cuenta, titulo, inicio, fin, todo_el_dia, aviso: { origen: enum(google, cauce, defecto), minutos_antes?: int, hora?: "HH:MM", apagado?: true }, aviso_en: datetime | null }]` ordenado por `inicio` asc y luego `reunion_id`.
+- **Salida:** `[{ reunion_id, serie_id, cuenta, titulo, inicio, fin, todo_el_dia, aviso: { origen: enum(google, cauce, defecto), minutos_antes?: int, hora?: "HH:MM", apagado?: true }, aviso_en: datetime | null, calendario_propio: bool, recordatorio_google_min: int | null }]` ordenado por `inicio` asc y luego `reunion_id`.
 - **Reglas:** 2.2–2.5, 2.7, 2.8. Aparece toda reunión vigente con `estado: confirmada`, `respuesta` distinta de `rechazada` e `inicio` estrictamente posterior a `now`. Una reunión cuyo `aviso_en` ya pasó pero aún no empezó sigue apareciendo, con ese `aviso_en` (ya sonó; 2.7). `aviso` lleva solo la clave que aplica: `minutos_antes` (con hora), `hora` (todo el día) o `apagado`.
+- `calendario_propio`: `true` si la reunión viene del calendario propio de la cuenta, es decir, si el `calendario` del estado vigente es igual a `cuenta` (o falta); `false` si viene de otro calendario visible en el teléfono, p. ej. el calendario compartido de un colega. El id de `calendario` no se expone.
+- `recordatorio_google_min`: el `recordatorio_min` del estado vigente, tal cual (`null` si la reunión no tiene recordatorio en Google), también cuando el aviso de cauce es otro o la reunión es de todo el día. **Ese recordatorio lo hace sonar la app de Google Calendar, no cauce, y cauce no puede cambiarlo ni apagarlo** (cauce no escribe en Google, §8): si suena dos veces, se apaga en Google Calendar. El aviso que cauce controla es `aviso` / `aviso_en`.
 
 ## 5. Superficies
 
@@ -91,6 +93,7 @@ Convenciones: todo `datetime` es RFC 3339 en UTC (`...Z`). La zona local entra c
 | P1 | `caso_06_eliminada_en_origen` | eliminada desaparece; un `reunion_sincronizada` posterior la revive (2.8) |
 | P1 | `caso_07_aviso_apagado` | `apagado` deja la reunión visible con `aviso_en: null` |
 | P1 | `caso_08_modificada_y_pasadas` | gana el último `ts` por `reunion_id`; una reunión ya iniciada no aparece; una cuyo aviso pasó pero no empezó sí; orden por `inicio` (2.7) |
+| P1 | `caso_09_calendario_propio_y_recordatorio_google` | `calendario == cuenta` y `calendario` ausente dan `calendario_propio: true`; el calendario de un colega da `false`; `recordatorio_google_min` repite el recordatorio de Google (o `null`) aunque un aviso editado en cauce mande |
 
 ## 8. Fuera de alcance y decisiones
 
@@ -111,6 +114,8 @@ Convenciones: todo `datetime` es RFC 3339 en UTC (`...Z`). La zona local entra c
 - (agente) Mi respuesta se lee de `SELF_ATTENDEE_STATUS` del proveedor (derivada de mi asistente en `Attendees`); `ATTENDEE_RELATIONSHIP` no tiene un valor "yo" en Android.
 - (agente) Consola web: el estado vacío de «Reuniones próximas» muestra la hora de la última lectura de la proyección, para distinguir «sin reuniones» de «datos viejos»; tras guardar un aviso avisa que el teléfono lo aplica en su próximo pull.
 - (agente) Consola web: «Minutos antes» acepta de 0 a 40320 (4 semanas); un valor mayor o que no es un entero seguro es un error en línea y no se empuja, porque un entero enorme rompe las proyecciones del servidor. El schema no cambia.
+- (agente) v4, `calendario_propio` sale de comparar `calendario` con `cuenta` porque Android guarda en `calendario` el nombre visible del calendario, que en Google es el correo de la cuenta para el principal y el del dueño para uno compartido. Lectura más simple para un evento sin `calendario`: es el propio. Un calendario principal renombrado en Google (nombre distinto del correo) sale `false`; no hay otro dato en el evento para distinguirlo.
+- (agente) v4, `cauce-cli reuniones list` muestra los dos campos nuevos tal cual en `--json`, y en su salida para personas (sin `--json`) una tabla con columnas «propio» (sí/no) y «google» (minutos o «-»).
 - (agente) v3, `cauce-cli` (D21) edita el aviso de una serie igual que la web (`aviso_reunion_editado`, `device_id: "cli"`, por `POST /sync/push`), con el mismo tope de 40320 en `minutos_antes`. Solo acepta `serie_id` que aparezcan en P1. No crea ni elimina reuniones.
 
 ## 9. Changelog
@@ -118,3 +123,4 @@ Convenciones: todo `datetime` es RFC 3339 en UTC (`...Z`). La zona local entra c
 - `v1` — 2026-10-28 — creación. Reuniones de todas las cuentas de Google del teléfono, vía calendario de Android; aviso heredado de Google y editable por serie; `alarmas` consume los eventos para sonar. Fixtures iniciales escritos junto con los schemas.
 - `v2` — 2026-11-19 — web sin cambios de eventos, proyecciones ni fixtures: `minutos_antes` del aviso editado tiene tope de 40320 (4 semanas) en el formulario (§8).
 - `v3` — 2026-11-24 — `cauce-cli` (D21) se suma como productor de `aviso_reunion_editado` v1, con `device_id: "cli"` (§8). Sin cambios de eventos, proyecciones ni fixtures.
+- `v4` — 2026-12-01 — P1 agrega `calendario_propio` (la reunión viene del calendario propio de la cuenta o de otro, como el de un colega) y `recordatorio_google_min` (el recordatorio de Google tal cual; lo hace sonar Google Calendar, no cauce, y cauce no lo cambia). Aditivo, sin cambios de eventos. Los ocho fixtures de P1 traen los dos campos; fixture nuevo `caso_09_calendario_propio_y_recordatorio_google`. `cauce-cli reuniones list` los muestra.

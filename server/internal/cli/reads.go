@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"text/tabwriter"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -207,6 +209,10 @@ type reunionRow struct {
 	TodoElDia bool            `json:"todo_el_dia"`
 	Aviso     json.RawMessage `json:"aviso"`
 	AvisoEn   *string         `json:"aviso_en"`
+	// CalendarioPropio and RecordatorioGoogleMin are optional in P1
+	// (calendario_google v4); pointers so an older server's rows omit them.
+	CalendarioPropio      *bool `json:"calendario_propio,omitempty"`
+	RecordatorioGoogleMin *int  `json:"recordatorio_google_min"`
 }
 
 func reunionesCommands() []*command {
@@ -214,7 +220,7 @@ func reunionesCommands() []*command {
 		{
 			Domain: "reuniones", Verb: "list", Kind: "read",
 			Short:       "Upcoming Google meetings with their aviso (calendario_google P1).",
-			Description: "Lists the upcoming Google Calendar meetings the phone synced, with the aviso in force and when it rings (projection reuniones_proximas). Use it to find the serie_id needed by reuniones aviso. Meetings are read-only: cauce never writes to Google. Returns items with reunion_id, serie_id, cuenta, titulo, inicio, fin, todo_el_dia, aviso and aviso_en.",
+			Description: "Lists the upcoming Google Calendar meetings the phone synced, with the aviso in force and when it rings (projection reuniones_proximas). Use it to find the serie_id needed by reuniones aviso. Meetings are read-only: cauce never writes to Google. Returns items with reunion_id, serie_id, cuenta, titulo, inicio, fin, todo_el_dia, aviso, aviso_en, calendario_propio (false for a colleague's shared calendar) and recordatorio_google_min (the Google reminder, rung by the Google Calendar app, not by cauce; cauce cannot change it).",
 			Flags:       []flagSpec{tzFlag(), limitFlag()},
 			Run:         runReunionesList,
 		},
@@ -261,8 +267,61 @@ func runReunionesList(c *cmdCtx) (*success, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, data, warnings := page(rows, limit)
-	return &success{Summary: fmt.Sprintf("%d upcoming meeting(s).", len(rows)), Data: data, Warnings: warnings}, nil
+	_, loc, err := c.tz()
+	if err != nil {
+		return nil, err
+	}
+	shown, data, warnings := page(rows, limit)
+	return &success{
+		Summary:  fmt.Sprintf("%d upcoming meeting(s).", len(rows)),
+		Data:     data,
+		Warnings: warnings,
+		Human:    reunionesTable(shown, loc),
+	}, nil
+}
+
+// reunionesTable is the human rendering of reuniones list: "propio" says
+// whether the meeting is on the account's own calendar and "google" is the
+// Google reminder, which the Google Calendar app rings, not cauce.
+func reunionesTable(rows []reunionRow, loc *time.Location) string {
+	var b strings.Builder
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "inicio\ttitulo\tcuenta\tpropio\tgoogle\tsuena")
+	for _, r := range rows {
+		inicio := localStamp(r.Inicio, loc)
+		if r.TodoElDia && len(r.Inicio) >= 10 {
+			inicio = r.Inicio[8:10] + "/" + r.Inicio[5:7] + " todo el día"
+		}
+		propio := "-"
+		if r.CalendarioPropio != nil {
+			propio = map[bool]string{true: "sí", false: "no"}[*r.CalendarioPropio]
+		}
+		google := "-"
+		if r.RecordatorioGoogleMin != nil {
+			google = fmt.Sprintf("%d min", *r.RecordatorioGoogleMin)
+		}
+		suena := "no suena"
+		if r.AvisoEn != nil {
+			suena = localStamp(*r.AvisoEn, loc)
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", inicio, oneLine(r.Titulo), r.Cuenta, propio, google, suena)
+	}
+	_ = tw.Flush()
+	return b.String()
+}
+
+// localStamp renders an RFC 3339 instant as "dd/mm HH:MM" in loc.
+func localStamp(value string, loc *time.Location) string {
+	t, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return value
+	}
+	return t.In(loc).Format("02/01 15:04")
+}
+
+// oneLine keeps user text on one table row.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }
 
 func runReunionesAviso(c *cmdCtx) (*success, error) {

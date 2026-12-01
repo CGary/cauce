@@ -45,6 +45,12 @@ type reunionOut struct {
 	TodoElDia bool    `json:"todo_el_dia"`
 	Aviso     aviso   `json:"aviso"`
 	AvisoEn   *string `json:"aviso_en"`
+	// CalendarioPropio: the occurrence comes from the account's own calendar
+	// (calendario == cuenta, or no calendario), not a colleague's shared one.
+	CalendarioPropio bool `json:"calendario_propio"`
+	// RecordatorioGoogleMin is recordatorio_min verbatim: the reminder the
+	// Google Calendar app rings on its own; cauce cannot change it.
+	RecordatorioGoogleMin *int `json:"recordatorio_google_min"`
 }
 
 // reunion is the vigente state of one occurrence: the last event by ts
@@ -54,6 +60,7 @@ type reunion struct {
 	id           string
 	serieID      string
 	cuenta       string
+	calendario   *string
 	titulo       string
 	inicio       time.Time
 	fin          time.Time
@@ -91,16 +98,17 @@ func (ReunionesProximas) Run(events []event.Envelope, params projection.Params) 
 		switch ev.Type {
 		case "reunion_sincronizada":
 			var p struct {
-				ReunionID       string `json:"reunion_id"`
-				SerieID         string `json:"serie_id"`
-				Cuenta          string `json:"cuenta"`
-				Titulo          string `json:"titulo"`
-				Inicio          string `json:"inicio"`
-				Fin             string `json:"fin"`
-				TodoElDia       bool   `json:"todo_el_dia"`
-				RecordatorioMin *int   `json:"recordatorio_min"`
-				Estado          string `json:"estado"`
-				Respuesta       string `json:"respuesta"`
+				ReunionID       string  `json:"reunion_id"`
+				SerieID         string  `json:"serie_id"`
+				Cuenta          string  `json:"cuenta"`
+				Calendario      *string `json:"calendario"`
+				Titulo          string  `json:"titulo"`
+				Inicio          string  `json:"inicio"`
+				Fin             string  `json:"fin"`
+				TodoElDia       bool    `json:"todo_el_dia"`
+				RecordatorioMin *int    `json:"recordatorio_min"`
+				Estado          string  `json:"estado"`
+				Respuesta       string  `json:"respuesta"`
 			}
 			if err := json.Unmarshal(ev.Payload, &p); err != nil {
 				return nil, fmt.Errorf("event %s: %w", ev.ID, err)
@@ -128,7 +136,7 @@ func (ReunionesProximas) Run(events []event.Envelope, params projection.Params) 
 			if st.ts.IsZero() || !ts.Before(st.ts) {
 				*st = reunion{
 					id: p.ReunionID, serieID: p.SerieID, cuenta: p.Cuenta,
-					titulo: p.Titulo, inicio: inicio, fin: fin,
+					calendario: p.Calendario, titulo: p.Titulo, inicio: inicio, fin: fin,
 					todoElDia: p.TodoElDia, recordatorio: p.RecordatorioMin,
 					estado: p.Estado, respuesta: p.Respuesta, ts: ts,
 				}
@@ -197,6 +205,8 @@ func (ReunionesProximas) Run(events []event.Envelope, params projection.Params) 
 			Inicio:    r.inicio.UTC().Format(time.RFC3339),
 			Fin:       r.fin.UTC().Format(time.RFC3339),
 			TodoElDia: r.todoElDia, Aviso: av,
+			CalendarioPropio:      r.calendario == nil || *r.calendario == r.cuenta,
+			RecordatorioGoogleMin: r.recordatorio,
 		}
 		if en != nil {
 			s := en.UTC().Format(time.RFC3339)

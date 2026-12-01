@@ -616,7 +616,8 @@ func TestReunionesAndReads(t *testing.T) {
 	)
 	list := h.mustOK("reuniones", "list")
 	got := items(list)
-	if len(got) != 1 || got[0]["aviso_en"] != "2026-11-25T14:30:00Z" {
+	if len(got) != 1 || got[0]["aviso_en"] != "2026-11-25T14:30:00Z" ||
+		got[0]["calendario_propio"] != true || got[0]["recordatorio_google_min"] != float64(30) {
 		t.Fatalf("reuniones = %s", list.stdout)
 	}
 	alarms := items(h.mustOK("alarmas", "list"))
@@ -862,4 +863,57 @@ func TestServerDevicesNoPhone(t *testing.T) {
 	}
 	h.writeToken("wrong-token-000000000000000000000000000", 0o600)
 	h.expectErr(CodePermissionDenied, exitCodeFor(CodePermissionDenied), "server", "devices")
+}
+
+// runHuman executes the CLI without --json, as a person would.
+func (h *harness) runHuman(args ...string) (int, string) {
+	h.t.Helper()
+	var stdout, stderr bytes.Buffer
+	env := Env{
+		Stdin:           strings.NewReader(""),
+		Stdout:          &stdout,
+		Stderr:          &stderr,
+		Getenv:          func(k string) string { return h.envs[k] },
+		Now:             h.clock.Now,
+		HTTPClient:      h.srv.Client(),
+		StdinIsTerminal: func() bool { return false },
+	}
+	return Run(args, env), stdout.String()
+}
+
+func TestReunionesListOwnCalendarAndGoogleReminder(t *testing.T) {
+	h := newHarness(t)
+	h.seed(
+		`{"id":"g1","user_id":"u1","device_id":"test","type":"reunion_sincronizada","v":1,"ts":"2026-11-24T10:00:00Z",
+		 "payload":{"reunion_id":"p:1","serie_id":"p","cuenta":"yo@example.com","calendario":"yo@example.com","titulo":"Revisión","inicio":"2026-11-25T14:00:00Z","fin":"2026-11-25T15:00:00Z",
+		 "todo_el_dia":false,"recordatorio_min":10,"estado":"confirmada","respuesta":"aceptada"}}`,
+		`{"id":"g2","user_id":"u1","device_id":"test","type":"reunion_sincronizada","v":1,"ts":"2026-11-24T10:00:00Z",
+		 "payload":{"reunion_id":"c:1","serie_id":"c","cuenta":"yo@example.com","calendario":"colega@example.com","titulo":"Demo de colega","inicio":"2026-11-25T16:00:00Z","fin":"2026-11-25T17:00:00Z",
+		 "todo_el_dia":false,"recordatorio_min":null,"estado":"confirmada","respuesta":"sin_respuesta"}}`,
+	)
+	got := items(h.mustOK("reuniones", "list"))
+	if len(got) != 2 {
+		t.Fatalf("reuniones = %v", got)
+	}
+	if got[0]["calendario_propio"] != true || got[0]["recordatorio_google_min"] != float64(10) {
+		t.Fatalf("own meeting = %v", got[0])
+	}
+	if got[1]["calendario_propio"] != false || got[1]["recordatorio_google_min"] != nil {
+		t.Fatalf("colleague meeting = %v", got[1])
+	}
+	code, out := h.runHuman("reuniones", "list")
+	if code != 0 {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 4 || !strings.Contains(lines[1], "propio") || !strings.Contains(lines[1], "google") {
+		t.Fatalf("human table =\n%s", out)
+	}
+	if f := strings.Fields(lines[2]); f[len(f)-5] != "sí" || f[len(f)-4] != "10" {
+		t.Fatalf("own row = %q", lines[2])
+	}
+	if f := strings.Fields(lines[3]); f[len(f)-4] != "no" || f[len(f)-3] != "-" {
+		t.Fatalf("colleague row = %q", lines[3])
+	}
+	t.Logf("reuniones list (human):\n%s", out)
 }

@@ -36,7 +36,15 @@ Si un cambio toca un evento que otro feature consume, el agente se detiene y pid
 
 ## Estado
 
-Repositorio recién inicializado. El código de `android/`, `server/` y `web/` todavía no existe: lo genera el agente siguiendo `BOOTSTRAP.md`.
+En uso diario. Hay dos features activos, `alarmas` (alarmas y remedios con adherencia e historial) y `calendario_google` (las reuniones de las cuentas de Google del teléfono suenan como alarmas), cada uno con su spec y sus fixtures en `schema/features/`.
+
+- **Android:** la app los implementa y pasa los fixtures de conformidad.
+- **Servidor:** binario Go con SQLite que corre en Docker Compose (D13). Sincroniza con push/pull y calcula las proyecciones. Exige un token compartido (D20).
+- **Web:** consola de administración. Lee las proyecciones y escribe eventos por el sync: crear, editar, desactivar y cargar alarmas, y editar el aviso de una reunión.
+- **CLI:** `cauce-cli` (D21) es otro cliente de la misma API, pensado para agentes.
+- **Sync visible** (D22, D23): el teléfono, la web y la CLI muestran cuándo sincronizó cada dispositivo y si un cambio ya llegó al teléfono.
+
+Lo que sigue (`agenda`, `gym`, `finanzas`, …) está en [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Documentos
 

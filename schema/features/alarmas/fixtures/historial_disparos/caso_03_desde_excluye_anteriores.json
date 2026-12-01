@@ -1,0 +1,109 @@
+{
+  "projection": "alarmas.historial_disparos",
+  "params": {
+    "now": "2026-11-27T13:00:00Z",
+    "desde": "2026-11-25T04:00:00Z"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "alarma_creada",
+      "v": 3,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "titulo": "despertar",
+        "tipo": "otro",
+        "hora": "08:15",
+        "repeticion": {
+          "freq": "DAILY"
+        }
+      }
+    },
+    {
+      "id": "e2",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-24T12:15:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-24T12:15:00Z"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-24T12:15:09Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-24T12:15:00Z",
+        "accion": "hecho"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-25T04:00:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-25T04:00:00Z"
+      }
+    },
+    {
+      "id": "e5",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-25T04:02:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-25T04:00:00Z",
+        "accion": "ignorada"
+      }
+    },
+    {
+      "id": "e6",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-26T12:15:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-26T12:15:00Z"
+      }
+    },
+    {
+      "id": "e7",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-26T12:15:06Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-26T12:15:00Z",
+        "accion": "hecho"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "alarma_id": "a1",
+      "titulo": "despertar",
+      "programada_para": "2026-11-26T12:15:00Z",
+      "disparada_at": "2026-11-26T12:15:00Z",
+      "resultado": "hecho",
+      "atendida_at": "2026-11-26T12:15:06Z",
+      "segundos": 6,
+      "veces_pospuesta": 0
+    },
+    {
+      "alarma_id": "a1",
+      "titulo": "despertar",
+      "programada_para": "2026-11-25T04:00:00Z",
+      "disparada_at": "2026-11-25T04:00:00Z",
+      "resultado": "ignorada",
+      "atendida_at": "2026-11-25T04:02:00Z",
+      "segundos": 120,
+      "veces_pospuesta": 0
+    }
+  ]
+}

@@ -38,6 +38,7 @@ class AlarmasFeatureModule(
         AlarmasActivas,
         AdherenciaTratamiento,
         HistorialDosis,
+        HistorialDisparos,
     )
 
     override fun NavGraphBuilder.navGraph(nav: NavController) {

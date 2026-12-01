@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -113,7 +114,116 @@ func readCommands() []*command {
 				limitFlag()},
 			Run: runDosisHistory,
 		},
+		{
+			Domain: "alarmas", Verb: "historial", Kind: "read",
+			Short:       "What happened each time an alarm rang, newest first (P4).",
+			Description: "Lists every alarm occurrence that rang, newest first (projection historial_disparos): when it rang, what was done (hecho, pospuesta, ignorada, or null while still unanswered), how many seconds it took and how many times it was snoozed. Use it to answer whether an alarm was attended or ignored and how fast. Default window: the last 7 days; --desde YYYY-MM-DD starts at local midnight of that day (config tz). Returns items with alarma_id, titulo, programada_para, disparada_at, resultado, atendida_at, segundos and veces_pospuesta.",
+			Flags: []flagSpec{
+				{Name: "alarma-id", Kind: kindString, Desc: "Only occurrences of this alarma_id (gcal: ids included)."},
+				{Name: "desde", Kind: kindString, Pattern: `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`, Desc: "First local day to include, YYYY-MM-DD (default: the last 7 days)."},
+				tzFlag(), limitFlag()},
+			DataRequired: []string{"items", "count", "has_more"},
+			Run:          runAlarmasHistorial,
+		},
 	}
+}
+
+// disparoRow is one row of alarmas.historial_disparos (P4).
+type disparoRow struct {
+	AlarmaID       string  `json:"alarma_id"`
+	Titulo         *string `json:"titulo"`
+	ProgramadaPara string  `json:"programada_para"`
+	DisparadaAt    string  `json:"disparada_at"`
+	Resultado      *string `json:"resultado"`
+	AtendidaAt     *string `json:"atendida_at"`
+	Segundos       *int    `json:"segundos"`
+	VecesPospuesta int     `json:"veces_pospuesta"`
+}
+
+func runAlarmasHistorial(c *cmdCtx) (*success, error) {
+	limit := limitOf(c)
+	_, loc, cerr := c.tz()
+	if cerr != nil {
+		return nil, cerr
+	}
+	params := url.Values{"limit": {strconv.Itoa(limit + 1)}}
+	if c.flags.has("alarma-id") {
+		params.Set("alarma_id", strings.TrimSpace(c.flags.str("alarma-id")))
+	}
+	if c.flags.has("desde") {
+		day := strings.TrimSpace(c.flags.str("desde"))
+		if !isDate(day) {
+			return nil, (&cliError{Code: CodeInvalidArgument, Message: "--desde must be a date YYYY-MM-DD", Field: "desde", Received: day}).
+				fix("cauce-cli alarmas historial --schema")
+		}
+		d, _ := time.Parse("2006-01-02", day)
+		desde := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, loc).UTC().Format(time.RFC3339)
+		params.Set("desde", desde)
+		c.input["desde_utc"] = desde
+	}
+	cl, cerr := c.client()
+	if cerr != nil {
+		return nil, cerr
+	}
+	var rows []disparoRow
+	if err := cl.projection(c.ctx, "alarmas", "historial_disparos", params, &rows); err != nil {
+		return nil, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	if rows == nil {
+		rows = []disparoRow{}
+	}
+	counts := map[string]int{"hecho": 0, "pospuesta": 0, "ignorada": 0, "sin_respuesta": 0}
+	for _, r := range rows {
+		if r.Resultado == nil {
+			counts["sin_respuesta"]++
+		} else {
+			counts[*r.Resultado]++
+		}
+	}
+	var warnings []string
+	if hasMore {
+		warnings = append(warnings, fmt.Sprintf("Showing the newest %d; raise --limit or narrow --desde for more.", limit))
+	}
+	return &success{
+		Summary: fmt.Sprintf("%d occurrence(s) rang: %d hecho, %d pospuesta, %d ignorada, %d unanswered.",
+			len(rows), counts["hecho"], counts["pospuesta"], counts["ignorada"], counts["sin_respuesta"]),
+		Data:     map[string]any{"items": rows, "count": len(rows), "has_more": hasMore, "totals": counts},
+		Warnings: warnings,
+		Human:    historialLines(rows, loc),
+	}, nil
+}
+
+// historialLines is the human rendering of alarmas historial, one line per
+// occurrence: local scheduled time, title, result and seconds, e.g.
+// "27/11 08:15  despertar  ignorada  120 s".
+func historialLines(rows []disparoRow, loc *time.Location) string {
+	var b strings.Builder
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	for _, r := range rows {
+		titulo := r.AlarmaID
+		if r.Titulo != nil && strings.TrimSpace(*r.Titulo) != "" {
+			titulo = oneLine(*r.Titulo)
+		}
+		resultado := "sin respuesta"
+		if r.Resultado != nil {
+			resultado = *r.Resultado
+		}
+		segundos := "-"
+		if r.Segundos != nil {
+			segundos = fmt.Sprintf("%d s", *r.Segundos)
+		}
+		extra := ""
+		if r.VecesPospuesta > 0 {
+			extra = fmt.Sprintf("\tpospuesta %d", r.VecesPospuesta)
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s%s\n", localStamp(r.ProgramadaPara, loc), titulo, resultado, segundos, extra)
+	}
+	_ = tw.Flush()
+	return b.String()
 }
 
 func limitOf(c *cmdCtx) int {
@@ -307,6 +417,9 @@ func reunionesTable(rows []reunionRow, loc *time.Location) string {
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", inicio, oneLine(r.Titulo), r.Cuenta, propio, google, suena)
 	}
 	_ = tw.Flush()
+	if len(rows) == 0 {
+		return "Ninguna alarma sonó en ese período.\n"
+	}
 	return b.String()
 }
 

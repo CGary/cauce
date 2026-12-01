@@ -48,6 +48,7 @@ Forma: `cauce-cli <dominio> <verbo> [flags]`. Todos aceptan `--json`, `--no-inpu
 | `alarmas get --alarma-id <id>` | Estado completo de una alarma (texto, calendario, remedio) | P1 + P2 |
 | `adherencia list` | Por cada remedio: dosis esperadas, dadas, ignoradas | `alarmas/adherencia_tratamiento` |
 | `dosis history [--destinatario]` | Historial de dosis dadas | `alarmas/historial_dosis` |
+| `alarmas historial [--alarma-id] [--desde AAAA-MM-DD] [--limit]` | Cada vez que sonó una alarma: qué se hizo y a los cuántos segundos (últimos 7 días por defecto) | `alarmas/historial_disparos` |
 | `reuniones list [--tz]` | Próximas reuniones de Google con su aviso | `calendario_google/reuniones_proximas` |
 
 ### Escritura (exigen `--dry-run` o `--apply`)

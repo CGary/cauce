@@ -1,5 +1,6 @@
 // Package alarmas implements the server projections of the `alarmas` feature:
-// P1 alarmas_activas, P2 adherencia_tratamiento and P3 historial_dosis. They
+// P1 alarmas_activas, P2 adherencia_tratamiento, P3 historial_dosis and P4
+// historial_disparos (historial_disparos.go). They
 // are pure (events, params) -> result: no clock, no I/O; `now` and `tz` come
 // in as params (SPEC schema/features/alarmas/SPEC.md section 4).
 package alarmas
@@ -316,12 +317,13 @@ func (ix *indice) calendario(st *alarma, loc *time.Location) (*calendario, error
 	return newCalendario(st.Hora, st.Repeticion, anchor, loc)
 }
 
-// Projections returns the three read models for registration.
+// Projections returns the read models for registration.
 func Projections() []projection.Projection {
 	return []projection.Projection{
 		AlarmasActivas{},
 		AdherenciaTratamiento{},
 		HistorialDosis{},
+		HistorialDisparos{},
 	}
 }
 

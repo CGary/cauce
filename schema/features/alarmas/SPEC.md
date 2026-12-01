@@ -4,7 +4,7 @@
 |--------------|-------|
 | id           | `alarmas` |
 | estado       | `activo` |
-| versión spec | `13` |
+| versión spec | `14` |
 | superficies  | `android`, `web` |
 
 ## 1. Problema
@@ -49,7 +49,7 @@ Las alarmas del reloj del teléfono no saben *para qué* suenan: no registran si
 
 ## 4. Proyecciones
 
-Convenciones comunes a las tres: todo `datetime` de entrada y salida es RFC 3339 en UTC (`...Z`). `hora` y `until` son locales; la zona entra como `params.tz` (IANA, p. ej. `America/La_Paz`). El estado vigente de una alarma es el último evento entre `alarma_creada` y `alarma_modificada` ordenado por `ts` (así el que venga de la web pisa al de la app y viceversa).
+Convenciones comunes a todas: todo `datetime` de entrada y salida es RFC 3339 en UTC (`...Z`). `hora` y `until` son locales; la zona entra como `params.tz` (IANA, p. ej. `America/La_Paz`). El estado vigente de una alarma es el último evento entre `alarma_creada` y `alarma_modificada` ordenado por `ts` (así el que venga de la web pisa al de la app y viceversa).
 
 **Calendario de disparos** (usado por P1 y P2): el **ancla** es el `ts` del `alarma_creada` o, si el estado vigente trae `fecha`, el instante `fecha` a `hora` local. Sin `fecha`, el primer disparo es la primera ocurrencia de `hora` estrictamente posterior al ancla. Con `fecha`, el primer disparo es la primera ocurrencia de `hora` igual o posterior al ancla que cumpla la regla de la repetición (`fecha` misma si cae en un día válido): una alarma puntual (`repeticion: null`) con `fecha` dispara ese día aunque falten semanas, y una serie con `fecha` cuenta semanas, meses, `count` y `until` desde ahí. Las reglas de abajo dicen "posterior al `ts`"; léase "posterior al ancla". Luego:
 - `repeticion: null`: solo ese disparo.
@@ -82,6 +82,18 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 - **Params:** `destinatario` (opcional)
 - **Salida:** `[{ ts, destinatario, remedio }]` ordenado por `ts` desc; si viene `destinatario`, solo las de ese.
 - **Reglas:** 2.8. Misma deduplicación que P2: una entrada por (`alarma_id`, `programada_para`), con el menor `ts`.
+
+### P4. `historial_disparos`
+- **Entrada:** `alarma_disparada`, `alarma_atendida`, y para el título `alarma_creada`, `alarma_modificada` y el consumido `reunion_sincronizada`
+- **Params:** `now`, `desde` (opcional, datetime; por defecto `now` − 7 días), `alarma_id` (opcional), `limit` (opcional, entero ≥ 1; por defecto 50)
+- **Salida:** `[{ alarma_id, titulo: string | null, programada_para: datetime, disparada_at: datetime, resultado: enum(hecho, pospuesta, ignorada) | null, atendida_at: datetime | null, segundos: int | null, veces_pospuesta: int }]` ordenado por `disparada_at` desc; empates por `alarma_id` y luego `programada_para`, ascendentes. A lo sumo `limit` filas.
+- **Reglas:** 2.3, 2.5. Una fila por ocurrencia (`alarma_id`, `programada_para`) con al menos un `alarma_disparada`; los `alarma_atendida` de una ocurrencia sin disparo no generan fila. Con `alarma_id`, solo las de esa alarma.
+  - `disparada_at`: el menor `ts` de sus `alarma_disparada`. Entra la ocurrencia si `disparada_at >= desde`.
+  - `resultado` y `atendida_at`: la `accion` y el `ts` del último `alarma_atendida` de la ocurrencia por `ts` (empates: el último en la entrada). Si no tiene ninguno, o si hay un `alarma_disparada` con `ts` posterior a ese último (volvió a sonar tras posponer y nadie respondió aún), ambos son `null`. `pospuesta` queda como resultado mientras la posposición no vuelva a sonar.
+  - `segundos`: `atendida_at` menos el `ts` del último `alarma_disparada` con `ts <= atendida_at`, en segundos enteros (truncados); `null` si `atendida_at` es `null`.
+  - `veces_pospuesta`: cantidad de valores distintos de `pospuesta_n` entre sus `alarma_atendida` con `accion: pospuesta` (un reintento duplicado no suma).
+  - `titulo`: el del estado vigente de la alarma (§4). Para `gcal:<reunion_id>`, el `titulo` del último `reunion_sincronizada` por `ts` con ese `reunion_id` (aunque luego se haya eliminado en origen). `null` si no hay ninguno.
+  - `programada_para`, tal cual viene en el evento; `disparada_at` y `atendida_at` en UTC (`...Z`, segundos).
 
 ## 5. Superficies
 
@@ -180,6 +192,10 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 | P2 | `caso_05_mensual_esperadas` | remedio `bymonthday 31`, `count 3`, `now` en febrero: 3 esperadas (oct, dic, ene; noviembre saltado no cuenta), 2 dadas, 1 ignorada |
 | P2 | `caso_06_remedio_correccion_de_textos` | los mismos dos remedios con dosis antes y después de la corrección: `dosis_esperadas` no cambia (6 y 7), las dosis dadas con el texto viejo siguen contando, y destinatario y remedio salen del estado corregido (2.2) |
 | P3 | `caso_01_filtro_destinatario` | solo dosis del destinatario pedido, orden desc |
+| P4 | `caso_01_resultados` | `hecho` a los 4 s; `ignorada` a los 120 s; pospuesta, vuelve a sonar y `hecho` (segundos desde el último disparo, `veces_pospuesta 1`); una reunión `gcal:` que sigue sonando da `resultado`, `atendida_at` y `segundos` `null` con el título de la reunión; una `gcal:` sin reunión conocida y pospuesta sin volver a sonar da `titulo null` y `pospuesta`; el título es el del estado vigente; orden por `disparada_at` desc |
+| P4 | `caso_02_filtro_por_alarma_y_limite` | `alarma_id` deja solo esa alarma y `limit 2` las dos más nuevas |
+| P4 | `caso_03_desde_excluye_anteriores` | `desde` explícito deja afuera lo anterior y es inclusive |
+| P4 | `caso_04_desde_por_defecto_7_dias` | sin `desde`, entra lo disparado desde `now` − 7 días exactos y no un segundo antes |
 
 ## 8. Fuera de alcance y decisiones
 
@@ -225,6 +241,8 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 
 - (agente) v11, `cauce-cli` (D21) es un productor más, con `device_id: "cli"` y por el mismo `POST /sync/push` que la web: crea (`alarma_creada` v3), edita (`alarma_modificada` v3, estado completo) y desactiva (`alarma_desactivada`, `motivo: usuario`), y carga en bloque el formato `cauce.alarmas` v1 de §5 en un solo push. Aplica las mismas reglas que el formulario web: un `remedio` solo se corrige (2.2), una edición de otro tipo se reancla en el próximo disparo con `restantes` como `count`, y valida topes, fecha pasada y «Hasta» antes de enviar. Las entradas `gcal:` no se editan ni se desactivan desde la CLI (2.10). No produce `alarma_disparada`, `alarma_atendida` ni `dosis_dada`: son del teléfono.
 - (agente) v13, la alarma se cortaba a los 3-5 s (desde v10, verificado en el log del servidor y en el teléfono): ColorOS entregaba el timeout de respaldo de 2 min (`setExactAndAllowWhileIdle`) unos 5 s después del disparo y se escribía `ignorada`; además, con la pantalla de alarma ya sobre el bloqueo, toques en el bolsillo pulsaban Hecho en 1-6 s. El corte cuenta desde el último `alarma_disparada` de la ocurrencia (un re-disparo de posposición tiene el mismo `programada_para` y uno más nuevo); un respaldo que llega antes (tolerancia 2 s) se vuelve a programar para lo que falta. Sin ningún `alarma_disparada` de la ocurrencia, el timeout corresponde (lectura más simple: no hay disparo que esperar). El temporizador propio del servicio ya contaba bien. Hecho y Posponer de la pantalla de alarma piden mantener presionado ~1 s.
+- (agente) v14, P4 `historial_disparos` (pedido del dueño): para ver cuánto tardó en atenderse cada disparo y cuáles quedaron sin respuesta. Se implementa en el servidor y en Android, como P3, porque el runner de conformidad de Android corre todos los fixtures del feature; la app y la web no la muestran todavía. La lee `cauce-cli alarmas historial`, que convierte `--desde AAAA-MM-DD` en la medianoche local de ese día (zona de la config) y la muestra para personas como `27/11 08:15  despertar  ignorada  120 s`, con la hora local de `programada_para`.
+- (agente) v14, en P4 `desde` filtra por `disparada_at` y no hay tope superior: `now` solo fija el `desde` por defecto. El `limit` se aplica después de filtrar y ordenar. Por HTTP `limit` llega como texto y se acepta igual que un número.
 
 ## 9. Changelog
 
@@ -241,3 +259,4 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 - `v11` — 2026-11-24 — `cauce-cli` (D21) se suma como productor de `alarma_creada` v3, `alarma_modificada` v3 y `alarma_desactivada` v1, con `device_id: "cli"` y las mismas reglas que la web (§8). Sin cambios de eventos, proyecciones ni fixtures.
 - `v12` — 2026-11-26 — La lista de alarmas deja de mostrar «Último evento»: el estado de sincronización está en el Inicio (D22). Sin cambios de eventos, proyecciones ni fixtures.
 - `v13` — 2026-11-27 — Android sin cambios de eventos, proyecciones ni fixtures: el corte de 2 min cuenta desde el último `alarma_disparada` y un timeout de respaldo que llega antes se reprograma (ColorOS lo entregaba a los ~5 s); Hecho y Posponer de la pantalla de alarma se confirman manteniéndolos ~1 s, contra toques en el bolsillo (2.3, §5, §8).
+- `v14` — 2026-12-01 — proyección nueva P4 `historial_disparos`: por ocurrencia disparada, cuándo sonó, qué se hizo (`hecho`, `pospuesta`, `ignorada` o nada aún), a los cuántos segundos y cuántas veces se pospuso; filtros `desde`, `alarma_id` y `limit`. Servidor y Android (conformidad); `cauce-cli alarmas historial` la lee. Sin cambios de eventos. Cuatro fixtures nuevos.

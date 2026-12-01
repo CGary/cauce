@@ -10,6 +10,7 @@ Written against `schema_version: 1`. If a response has another `schema_version`,
 ## When to use
 
 - Alarms: list, inspect, create, edit, deactivate, bulk import (`cauce.alarmas` v1 JSON).
+- Alarm history: each time an alarm rang, whether it was `hecho`, `pospuesta`, `ignorada` or is still unanswered (`null`), and after how many seconds (`alarmas historial`; last 7 days unless `--desde`).
 - Remedios: create a treatment ("every 8 h for 5 days" = `--freq hourly --interval 8 --count 15`), correct its texts, adherence, dose history.
 - Google meetings: list them, change or turn off their aviso. Each item has `calendario_propio` (`false` = a colleague's shared calendar) and `recordatorio_google_min`: the Google reminder, rung by the Google Calendar app, not by cauce. cauce cannot change or silence it; if the user hears two alerts, tell them to change it in Google Calendar.
 - Sync status: when each device last synced and whether a change already reached the phone (`server devices`).
@@ -36,6 +37,7 @@ cauce-cli alarmas edit --alarma-id <id> --hora 19:00 --dry-run --json --no-input
 cauce-cli alarmas deactivate --alarma-id <id> --dry-run --json --no-input
 cauce-cli plan apply --plan-id <plan_id> --apply --json --no-input
 cauce-cli adherencia list --destinatario <d> --json --no-input
+cauce-cli alarmas historial --alarma-id <id> --desde 2026-11-20 --json --no-input
 cauce-cli reuniones list --json --no-input
 cauce-cli reuniones aviso --serie-id <id> --minutos-antes 15 --dry-run --json --no-input
 cauce-cli server devices --json --no-input

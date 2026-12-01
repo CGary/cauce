@@ -699,6 +699,7 @@ func TestNoInputNeverBlocks(t *testing.T) {
 		{"alarmas", "deactivate", "--alarma-id", "none", "--apply"},
 		{"adherencia", "list"},
 		{"dosis", "history"},
+		{"alarmas", "historial"},
 		{"reuniones", "list"},
 		{"reuniones", "aviso", "--serie-id", "none", "--apagado", "--dry-run"},
 		{"plan", "show", "--plan-id", "alm_20200101_001"},
@@ -916,4 +917,48 @@ func TestReunionesListOwnCalendarAndGoogleReminder(t *testing.T) {
 		t.Fatalf("colleague row = %q", lines[3])
 	}
 	t.Logf("reuniones list (human):\n%s", out)
+}
+
+func TestAlarmasHistorial(t *testing.T) {
+	h := newHarness(t)
+	h.seed(
+		`{"id":"h1","user_id":"u1","device_id":"test","type":"alarma_creada","v":3,"ts":"2026-11-10T10:00:00Z",
+		 "payload":{"alarma_id":"a1","titulo":"despertar","tipo":"otro","hora":"08:15","repeticion":{"freq":"DAILY"}}}`,
+		`{"id":"h2","user_id":"u1","device_id":"test","type":"alarma_creada","v":3,"ts":"2026-11-10T10:00:00Z",
+		 "payload":{"alarma_id":"a2","titulo":"regar","tipo":"otro","hora":"09:00","repeticion":{"freq":"DAILY"}}}`,
+		`{"id":"h3","user_id":"u1","device_id":"test","type":"alarma_disparada","v":1,"ts":"2026-11-23T12:15:00Z","payload":{"alarma_id":"a1","programada_para":"2026-11-23T12:15:00Z"}}`,
+		`{"id":"h4","user_id":"u1","device_id":"test","type":"alarma_atendida","v":1,"ts":"2026-11-23T12:17:00Z","payload":{"alarma_id":"a1","programada_para":"2026-11-23T12:15:00Z","accion":"ignorada"}}`,
+		`{"id":"h5","user_id":"u1","device_id":"test","type":"alarma_disparada","v":1,"ts":"2026-11-24T12:15:00Z","payload":{"alarma_id":"a1","programada_para":"2026-11-24T12:15:00Z"}}`,
+		`{"id":"h6","user_id":"u1","device_id":"test","type":"alarma_atendida","v":1,"ts":"2026-11-24T12:15:04Z","payload":{"alarma_id":"a1","programada_para":"2026-11-24T12:15:00Z","accion":"hecho"}}`,
+		`{"id":"h7","user_id":"u1","device_id":"test","type":"alarma_disparada","v":1,"ts":"2026-11-15T13:00:00Z","payload":{"alarma_id":"a2","programada_para":"2026-11-15T13:00:00Z"}}`,
+	)
+	res := h.mustOK("alarmas", "historial")
+	got := items(res)
+	if len(got) != 2 || got[0]["resultado"] != "hecho" || got[0]["segundos"] != float64(4) ||
+		got[1]["resultado"] != "ignorada" || got[1]["segundos"] != float64(120) || got[1]["titulo"] != "despertar" {
+		t.Fatalf("historial = %s", res.stdout)
+	}
+	if res.data()["has_more"] != false {
+		t.Fatalf("has_more = %v", res.data()["has_more"])
+	}
+	old := items(h.mustOK("alarmas", "historial", "--alarma-id", "a2", "--desde", "2026-11-15"))
+	if len(old) != 1 || old[0]["titulo"] != "regar" || old[0]["resultado"] != nil || old[0]["segundos"] != nil {
+		t.Fatalf("a2 historial = %v", old)
+	}
+	limited := h.mustOK("alarmas", "historial", "--limit", "1")
+	if len(items(limited)) != 1 || limited.data()["has_more"] != true || len(limited.out["warnings"].([]any)) != 1 {
+		t.Fatalf("limit = %s", limited.stdout)
+	}
+	h.expectErr(CodeInvalidArgument, 2, "alarmas", "historial", "--desde", "2026-13-01")
+
+	code, out := h.runHuman("alarmas", "historial")
+	if code != 0 {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 3 || strings.Join(strings.Fields(lines[1]), " ") != "24/11 08:15 despertar hecho 4 s" ||
+		strings.Join(strings.Fields(lines[2]), " ") != "23/11 08:15 despertar ignorada 120 s" {
+		t.Fatalf("human historial =\n%s", out)
+	}
+	t.Logf("alarmas historial (human):\n%s", out)
 }

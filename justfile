@@ -25,6 +25,10 @@ test-android:
 test-web:
     cd web && npx tsc --noEmit && npx eslint . && npx vitest run
 
+# End-to-end de revision_semanal contra un servidor aislado (--browser: también la web con hound)
+e2e-revision *args:
+    bash scripts/e2e_revision_semanal.sh {{ args }}
+
 build-web:
     cd web && npm run build
 

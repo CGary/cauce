@@ -23,7 +23,9 @@ interface FeatureModule {
     fun onAppStart(ctx: Context) {}
 
     /**
-     * Called after a pull that brought any of [eventTypes], to re-apply device-side effects.
+     * Called after a pull that brought any of [eventTypes], and after a local append of any of
+     * them (D23), to re-apply device-side effects. It must not block (launch the work) and must
+     * not append events of its own types unconditionally, or it would call itself again.
      *
      * [ctx] is the application context: use [cauceServices] on it to read the log or write an
      * event, and the context itself to reach system services (AlarmManager, notifications).

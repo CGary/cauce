@@ -2,6 +2,7 @@ package com.cauce.core.sync
 
 import com.cauce.core.events.Envelope
 import com.cauce.core.events.EventStore
+import com.cauce.core.events.LocalAppendListeningStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -51,6 +52,23 @@ class SyncEngineTest {
         assertEquals(1, store.appended.size)
         assertEquals(10L, cursor.value)
         assertTrue("alarma_creada" in pulled)
+    }
+
+    @Test
+    fun `a sync through the app's listening store never reports a local append`() = runBlocking {
+        val reported = mutableListOf<Set<String>>()
+        val store = LocalAppendListeningStore(FakeStore()) { reported += it }
+        val api = FakeApi(
+            listOf(
+                PullResponse(listOf(event("p1-0", "alarma_creada")), nextSince = 11),
+                PullResponse(emptyList(), nextSince = 11),
+            ),
+        )
+
+        val pulled = SyncEngine(store, api, FakeCursor(10)).sync()
+
+        assertEquals(setOf("alarma_creada"), pulled)
+        assertTrue(reported.isEmpty())
     }
 
     private class FakeStore : EventStore {

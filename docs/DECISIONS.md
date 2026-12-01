@@ -152,3 +152,16 @@ Decisión (cambio de `core` aprobado por el dueño: `server/internal/sync/**`, `
 Uso: el teléfono manda su `device_id` en el pull y la app muestra el estado de sus intentos de sync; la web muestra una tarjeta «Teléfono» y, tras un push, «el teléfono aún no lo recibe» hasta que lo tenga; la CLI agrega `server devices` y cada escritura con `--apply` devuelve `data.server_seq` y `data.phone_received` (una lectura de `/sync/devices` justo después del push).
 
 Consecuencias: reemplaza la limitación de D18. `pulled_through_seq` es el `next_since` de la última página pedida, así que un teléfono a mitad de una paginación o que reinicia su cursor en 0 aparece atrasado hasta terminar de bajar; es lo correcto. Un teléfono que todavía no manda `device_id` no aparece en `/sync/devices` (solo con `last_push_at` si empujó algo), y la CLI y la web lo muestran como «no recibido». El reloj es el del servidor, no el del dispositivo.
+
+## D23 — El teléfono sincroniza y re-aplica efectos después de escribir, y al abrir la app — 2026-12-01
+
+Contexto: un evento escrito en el teléfono (editor de aviso, lector de calendario, receptor de alarma) no reprogramaba alarmas hasta que un sync lo traía de vuelta, y quedaba en el outbox hasta el job de 15 min, que ColorOS posterga (se vio media hora). Abrir la app con el proceso vivo tampoco sincronizaba, aunque el SPEC de alarmas (2.9) lo promete.
+
+Decisión (cambio de `core` aprobado por el dueño: `android/core/**` y `android/app/**`):
+
+1. **Aviso de `append` local.** `:app` envuelve el `EventStore` en `LocalAppendListeningStore`: tras cada `append` exitoso llama a `onEventsPulled(ctx, tipos)` de cada feature cuyos `eventTypes` intersectan los tipos escritos. `appendIfAbsent` (el pull) no avisa: ya lo hace el pull. El hook no bloquea y no debe escribir eventos de sus propios tipos sin condición.
+2. **Sync pedido tras escribir.** Cada `append` local encola en WorkManager un `SyncKickWorker` con 3 s de demora y política `REPLACE`: una ráfaga reinicia la espera y queda en un solo sync. El pedido es persistente desde que se encola, así que sobrevive a que el receptor termine o el proceso muera.
+3. **`syncNow` pasa de `REPLACE` a `APPEND_OR_REPLACE`.** `REPLACE` cancelaba un sync en curso (y con él el aviso de lo ya traído); ahora un pedido durante un sync corre justo después, así lo escrito mientras tanto no espera al job periódico.
+4. **Al traer la app al frente** (`onStart` de la actividad) se pide un sync si no hubo ninguno en el último minuto.
+
+Consecuencias: más pushes cortos (uno por ráfaga de escritura). Alarmas puede reprogramar dos veces seguidas tras un disparo o un guardado (el suyo y el del aviso); es idempotente y va bajo su mutex. Sin conexión, los pedidos se encolan en cadena detrás del primero y corren al volver la red; cada uno es barato.

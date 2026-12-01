@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cauce/events/revision_semanal_registrada.v1.json",
+  "title": "revision_semanal_registrada",
+  "description": "La revisión de una semana quedó hecha, con la intención escrita para la semana siguiente. Estado completo: gana el último ts por semana; volver a registrar reemplaza. Feature dueño: revision_semanal.",
+  "type": "object",
+  "required": ["semana", "nota"],
+  "properties": {
+    "semana": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "El lunes de la semana revisada, como fecha local AAAA-MM-DD. Las proyecciones normalizan cualquier otro día a su lunes."
+    },
+    "nota": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "La intención para la semana siguiente. Vacía = revisada, sin intención escrita."
+    }
+  }
+}

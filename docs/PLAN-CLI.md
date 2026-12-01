@@ -50,6 +50,8 @@ Forma: `cauce-cli <dominio> <verbo> [flags]`. Todos aceptan `--json`, `--no-inpu
 | `dosis history [--destinatario]` | Historial de dosis dadas | `alarmas/historial_dosis` |
 | `alarmas historial [--alarma-id] [--desde AAAA-MM-DD] [--limit]` | Cada vez que sonó una alarma: qué se hizo y a los cuántos segundos (últimos 7 días por defecto) | `alarmas/historial_disparos` |
 | `reuniones list [--tz]` | Próximas reuniones de Google con su aviso | `calendario_google/reuniones_proximas` |
+| `revision semana [--semana AAAA-MM-DD] [--tz]` | Revisión semanal: disparos, ignoradas, reuniones, contra la semana anterior, y las notas | `revision_semanal/resumen_semana` |
+| `revision lista [--limit N]` | Semanas con revisión registrada, la más reciente primero | `revision_semanal/revisiones` |
 
 ### Escritura (exigen `--dry-run` o `--apply`)
 
@@ -59,6 +61,7 @@ Forma: `cauce-cli <dominio> <verbo> [flags]`. Todos aceptan `--json`, `--no-inpu
 | `alarmas edit --alarma-id <id> [solo los campos que cambian]` | `alarma_modificada` v3 con el **estado completo** (la CLI lee el actual y aplica los cambios) |
 | `alarmas deactivate --alarma-id <id> --apply --yes` | `alarma_desactivada` v1, `motivo: usuario` |
 | `reuniones aviso --serie-id <id> (--minutos-antes N \| --hora HH:MM \| --apagado)` | `aviso_reunion_editado` v1 |
+| `revision registrar --semana AAAA-MM-DD --nota "..."` | `revision_semanal_registrada` v1 (`--semana` se lleva a su lunes; `--nota ""` vale; máx. 2000 caracteres; avisa si reemplaza una nota) |
 | `alarmas import --input <archivo>\|-` (fase 3) | varios `alarma_creada` en un solo push. Formato `cauce.alarmas` v1 (SPEC de `alarmas` §5), el mismo de la carga masiva de la web |
 | `plan show --plan-id <id>` | muestra un plan guardado, sin enviarlo (lectura) |
 | `plan apply --plan-id <id> --apply` | envía un plan guardado por `--dry-run` |
@@ -158,7 +161,7 @@ Los textos que escribe el usuario (títulos, nombres de remedio) van solo dentro
 
 Según la guía, corta y sin repetir el `--help`:
 
-1. **Cuándo usarla:** crear, ver, editar o desactivar alarmas y remedios; avisos de reuniones; adherencia.
+1. **Cuándo usarla:** crear, ver, editar o desactivar alarmas y remedios; avisos de reuniones; adherencia; revisión semanal.
 2. **Cuándo no:** cualquier otra cosa. No tocar `server/.env` ni la base de datos.
 3. **Flags siempre:** `--json --no-input`. Escrituras: primero `--dry-run`, mostrar el resumen al usuario, luego `plan apply --apply`.
 4. **Entre 5 y 10 comandos comunes**, el sobre JSON y las reglas de error.

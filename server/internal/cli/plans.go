@@ -50,6 +50,7 @@ type Change struct {
 	Event    string `json:"event"`
 	AlarmaID string `json:"alarma_id,omitempty"`
 	SerieID  string `json:"serie_id,omitempty"`
+	Semana   string `json:"semana,omitempty"`
 }
 
 // Precondition is what an edit plan read: applying it re-reads the alarm and
@@ -66,6 +67,9 @@ func (c *cmdCtx) plansDir() string { return c.env.plansDir() }
 func planPrefix(command string) string {
 	if strings.HasPrefix(command, "reuniones.") {
 		return "reu"
+	}
+	if strings.HasPrefix(command, "revision.") {
+		return "rev"
 	}
 	return "alm"
 }

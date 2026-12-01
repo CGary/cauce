@@ -1,0 +1,111 @@
+{
+  "projection": "revision_semanal.resumen_semana",
+  "params": {
+    "now": "2026-11-28T15:00:00Z",
+    "tz": "America/La_Paz"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-22T22:00:00Z",
+      "payload": {
+        "semana": "2026-11-18",
+        "nota": "Responder a la primera"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-15T22:00:00Z",
+      "payload": {
+        "semana": "2026-11-09",
+        "nota": "Muy vieja"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-28T14:00:00Z",
+      "payload": {
+        "semana": "2026-11-23",
+        "nota": ""
+      }
+    }
+  ],
+  "expected": {
+    "semana": "2026-11-23",
+    "desde": "2026-11-23T04:00:00Z",
+    "hasta": "2026-11-30T04:00:00Z",
+    "en_curso": true,
+    "alarmas": {
+      "disparos": 0,
+      "hecho": 0,
+      "ignoradas": 0,
+      "sin_respuesta": 0,
+      "pospuestas": 0,
+      "mediana_segundos": null,
+      "por_alarma": []
+    },
+    "reuniones": {
+      "cantidad": 0,
+      "minutos": 0,
+      "solapes": 0,
+      "por_dia": [
+        {
+          "fecha": "2026-11-23",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-24",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-25",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-26",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-27",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-28",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-29",
+          "cantidad": 0,
+          "minutos": 0
+        }
+      ]
+    },
+    "anterior": {
+      "disparos": 0,
+      "ignoradas": 0,
+      "reuniones_cantidad": 0,
+      "reuniones_minutos": 0
+    },
+    "nota": {
+      "texto": "",
+      "registrada_at": "2026-11-28T14:00:00Z"
+    },
+    "nota_anterior": {
+      "semana": "2026-11-16",
+      "texto": "Responder a la primera",
+      "registrada_at": "2026-11-22T22:00:00Z"
+    }
+  }
+}

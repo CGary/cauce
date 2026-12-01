@@ -1,6 +1,6 @@
 ---
 name: cauce
-description: Use when the user wants to see, create, edit or deactivate cauce alarms and medicine reminders (remedios), change the aviso of a Google meeting, or check dose adherence and history, through the cauce-cli command. Do not use for anything else, and never to read server/.env, the token file or the database.
+description: Use when the user wants to see, create, edit or deactivate cauce alarms and medicine reminders (remedios), change the aviso of a Google meeting, check dose adherence and history, or do the weekly review (how the week went and the note for the next one), through the cauce-cli command. Do not use for anything else, and never to read server/.env, the token file or the database.
 ---
 
 # cauce-cli
@@ -13,6 +13,7 @@ Written against `schema_version: 1`. If a response has another `schema_version`,
 - Alarm history: each time an alarm rang, whether it was `hecho`, `pospuesta`, `ignorada` or is still unanswered (`null`), and after how many seconds (`alarmas historial`; last 7 days unless `--desde`).
 - Remedios: create a treatment ("every 8 h for 5 days" = `--freq hourly --interval 8 --count 15`), correct its texts, adherence, dose history.
 - Google meetings: list them, change or turn off their aviso. Each item has `calendario_propio` (`false` = a colleague's shared calendar) and `recordatorio_google_min`: the Google reminder, rung by the Google Calendar app, not by cauce. cauce cannot change or silence it; if the user hears two alerts, tell them to change it in Google Calendar. A timed meeting from a colleague's calendar has its aviso off by default (`aviso.apagado`, `origen: defecto`, `aviso_en: null`); give it one with `reuniones aviso` only if the user asks.
+- Weekly review: how the week went (`revision semana`: alarm firings, ignored ones, the alarms flagged `atencion`, own-calendar meetings and minutes, change against the previous week, last week's note and this week's), the reviewed weeks (`revision lista`) and writing the intention for the next week (`revision registrar`). Use it when the user asks how the week went, wants to review it, or dictates the intention for the next one. `--semana` takes any date of the week; `--nota ""` means reviewed without an intention; if the week already has a note, the dry run warns that it will be replaced: show the old text to the user first. Never write a note the user did not give.
 - Sync status: when each device last synced and whether a change already reached the phone (`server devices`).
 
 ## When not to use
@@ -41,6 +42,9 @@ cauce-cli adherencia list --destinatario <d> --json --no-input
 cauce-cli alarmas historial --alarma-id <id> --desde 2026-11-20 --json --no-input
 cauce-cli reuniones list --json --no-input
 cauce-cli reuniones aviso --serie-id <id> --minutos-antes 15 --dry-run --json --no-input
+cauce-cli revision semana --semana 2026-11-23 --json --no-input
+cauce-cli revision lista --limit 12 --json --no-input
+cauce-cli revision registrar --semana 2026-11-23 --nota "<intention>" --dry-run --json --no-input
 cauce-cli server devices --json --no-input
 ```
 

@@ -1,0 +1,210 @@
+{
+  "projection": "revision_semanal.revisiones",
+  "params": {
+    "now": "2026-11-30T12:00:00Z"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-08-30T20:00:00Z",
+      "payload": {
+        "semana": "2026-08-24",
+        "nota": "Intención 1"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-09-06T20:00:00Z",
+      "payload": {
+        "semana": "2026-08-31",
+        "nota": "Intención 2"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-09-13T20:00:00Z",
+      "payload": {
+        "semana": "2026-09-07",
+        "nota": "Intención 3"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-09-20T20:00:00Z",
+      "payload": {
+        "semana": "2026-09-14",
+        "nota": "Intención 4"
+      }
+    },
+    {
+      "id": "e5",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-09-27T20:00:00Z",
+      "payload": {
+        "semana": "2026-09-21",
+        "nota": "Intención 5"
+      }
+    },
+    {
+      "id": "e6",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-10-04T20:00:00Z",
+      "payload": {
+        "semana": "2026-09-28",
+        "nota": "Intención 6"
+      }
+    },
+    {
+      "id": "e7",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-10-11T20:00:00Z",
+      "payload": {
+        "semana": "2026-10-05",
+        "nota": "Intención 7"
+      }
+    },
+    {
+      "id": "e8",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-10-18T20:00:00Z",
+      "payload": {
+        "semana": "2026-10-12",
+        "nota": "Intención 8"
+      }
+    },
+    {
+      "id": "e9",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-10-25T20:00:00Z",
+      "payload": {
+        "semana": "2026-10-19",
+        "nota": "Intención 9"
+      }
+    },
+    {
+      "id": "e10",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-01T20:00:00Z",
+      "payload": {
+        "semana": "2026-10-26",
+        "nota": "Intención 10"
+      }
+    },
+    {
+      "id": "e11",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-08T20:00:00Z",
+      "payload": {
+        "semana": "2026-11-02",
+        "nota": "Intención 11"
+      }
+    },
+    {
+      "id": "e12",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-15T20:00:00Z",
+      "payload": {
+        "semana": "2026-11-09",
+        "nota": "Intención 12"
+      }
+    },
+    {
+      "id": "e13",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-22T20:00:00Z",
+      "payload": {
+        "semana": "2026-11-16",
+        "nota": "Intención 13"
+      }
+    },
+    {
+      "id": "e14",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-29T20:00:00Z",
+      "payload": {
+        "semana": "2026-11-23",
+        "nota": "Intención 14"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "semana": "2026-11-23",
+      "nota": "Intención 14",
+      "registrada_at": "2026-11-29T20:00:00Z"
+    },
+    {
+      "semana": "2026-11-16",
+      "nota": "Intención 13",
+      "registrada_at": "2026-11-22T20:00:00Z"
+    },
+    {
+      "semana": "2026-11-09",
+      "nota": "Intención 12",
+      "registrada_at": "2026-11-15T20:00:00Z"
+    },
+    {
+      "semana": "2026-11-02",
+      "nota": "Intención 11",
+      "registrada_at": "2026-11-08T20:00:00Z"
+    },
+    {
+      "semana": "2026-10-26",
+      "nota": "Intención 10",
+      "registrada_at": "2026-11-01T20:00:00Z"
+    },
+    {
+      "semana": "2026-10-19",
+      "nota": "Intención 9",
+      "registrada_at": "2026-10-25T20:00:00Z"
+    },
+    {
+      "semana": "2026-10-12",
+      "nota": "Intención 8",
+      "registrada_at": "2026-10-18T20:00:00Z"
+    },
+    {
+      "semana": "2026-10-05",
+      "nota": "Intención 7",
+      "registrada_at": "2026-10-11T20:00:00Z"
+    },
+    {
+      "semana": "2026-09-28",
+      "nota": "Intención 6",
+      "registrada_at": "2026-10-04T20:00:00Z"
+    },
+    {
+      "semana": "2026-09-21",
+      "nota": "Intención 5",
+      "registrada_at": "2026-09-27T20:00:00Z"
+    },
+    {
+      "semana": "2026-09-14",
+      "nota": "Intención 4",
+      "registrada_at": "2026-09-20T20:00:00Z"
+    },
+    {
+      "semana": "2026-09-07",
+      "nota": "Intención 3",
+      "registrada_at": "2026-09-13T20:00:00Z"
+    }
+  ]
+}

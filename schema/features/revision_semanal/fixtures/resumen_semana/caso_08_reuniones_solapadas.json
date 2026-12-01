@@ -1,0 +1,183 @@
+{
+  "projection": "revision_semanal.resumen_semana",
+  "params": {
+    "now": "2026-11-28T15:00:00Z",
+    "tz": "America/La_Paz"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r1:1",
+        "serie_id": "r1",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r1:1",
+        "inicio": "2026-11-26T14:00:00Z",
+        "fin": "2026-11-26T15:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r2:1",
+        "serie_id": "r2",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r2:1",
+        "inicio": "2026-11-26T14:30:00Z",
+        "fin": "2026-11-26T15:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r3:1",
+        "serie_id": "r3",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r3:1",
+        "inicio": "2026-11-26T14:45:00Z",
+        "fin": "2026-11-26T15:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r4:1",
+        "serie_id": "r4",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r4:1",
+        "inicio": "2026-11-26T15:30:00Z",
+        "fin": "2026-11-26T16:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e5",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r5:1",
+        "serie_id": "r5",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r5:1",
+        "inicio": "2026-11-26T15:40:00Z",
+        "fin": "2026-11-26T16:10:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada",
+        "calendario": "colega@example.com"
+      }
+    },
+    {
+      "id": "e6",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r6:1",
+        "serie_id": "r6",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r6:1",
+        "inicio": "2026-11-27T14:00:00Z",
+        "fin": "2026-11-27T15:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    }
+  ],
+  "expected": {
+    "semana": "2026-11-23",
+    "desde": "2026-11-23T04:00:00Z",
+    "hasta": "2026-11-30T04:00:00Z",
+    "en_curso": true,
+    "alarmas": {
+      "disparos": 0,
+      "hecho": 0,
+      "ignoradas": 0,
+      "sin_respuesta": 0,
+      "pospuestas": 0,
+      "mediana_segundos": null,
+      "por_alarma": []
+    },
+    "reuniones": {
+      "cantidad": 5,
+      "minutos": 225,
+      "solapes": 3,
+      "por_dia": [
+        {
+          "fecha": "2026-11-23",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-24",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-25",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-26",
+          "cantidad": 4,
+          "minutos": 165
+        },
+        {
+          "fecha": "2026-11-27",
+          "cantidad": 1,
+          "minutos": 60
+        },
+        {
+          "fecha": "2026-11-28",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-29",
+          "cantidad": 0,
+          "minutos": 0
+        }
+      ]
+    },
+    "anterior": {
+      "disparos": 0,
+      "ignoradas": 0,
+      "reuniones_cantidad": 0,
+      "reuniones_minutos": 0
+    },
+    "nota": null,
+    "nota_anterior": null
+  }
+}

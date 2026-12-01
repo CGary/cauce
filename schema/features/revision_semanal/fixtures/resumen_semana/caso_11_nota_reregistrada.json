@@ -1,0 +1,107 @@
+{
+  "projection": "revision_semanal.resumen_semana",
+  "params": {
+    "now": "2026-11-29T23:30:00Z",
+    "tz": "America/La_Paz"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-29T20:00:00Z",
+      "payload": {
+        "semana": "2026-11-23",
+        "nota": "Primera versión"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-29T21:00:00Z",
+      "payload": {
+        "semana": "2026-11-23",
+        "nota": "Versión corregida"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "revision_semanal_registrada",
+      "v": 1,
+      "ts": "2026-11-29T19:00:00Z",
+      "payload": {
+        "semana": "2026-11-23",
+        "nota": "Versión vieja que llegó tarde por sync"
+      }
+    }
+  ],
+  "expected": {
+    "semana": "2026-11-23",
+    "desde": "2026-11-23T04:00:00Z",
+    "hasta": "2026-11-30T04:00:00Z",
+    "en_curso": true,
+    "alarmas": {
+      "disparos": 0,
+      "hecho": 0,
+      "ignoradas": 0,
+      "sin_respuesta": 0,
+      "pospuestas": 0,
+      "mediana_segundos": null,
+      "por_alarma": []
+    },
+    "reuniones": {
+      "cantidad": 0,
+      "minutos": 0,
+      "solapes": 0,
+      "por_dia": [
+        {
+          "fecha": "2026-11-23",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-24",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-25",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-26",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-27",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-28",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-29",
+          "cantidad": 0,
+          "minutos": 0
+        }
+      ]
+    },
+    "anterior": {
+      "disparos": 0,
+      "ignoradas": 0,
+      "reuniones_cantidad": 0,
+      "reuniones_minutos": 0
+    },
+    "nota": {
+      "texto": "Versión corregida",
+      "registrada_at": "2026-11-29T21:00:00Z"
+    },
+    "nota_anterior": null
+  }
+}

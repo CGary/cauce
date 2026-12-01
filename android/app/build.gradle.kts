@@ -80,6 +80,7 @@ dependencies {
     implementation(project(":core:sync"))
     implementation(project(":feature:alarmas"))
     implementation(project(":feature:calendario_google"))
+    implementation(project(":feature:revision_semanal"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

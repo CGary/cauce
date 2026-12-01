@@ -36,7 +36,7 @@ Si un cambio toca un evento que otro feature consume, el agente se detiene y pid
 
 ## Estado
 
-En uso diario. Hay dos features activos, `alarmas` (alarmas y remedios con adherencia e historial) y `calendario_google` (las reuniones de las cuentas de Google del teléfono suenan como alarmas), cada uno con su spec y sus fixtures en `schema/features/`.
+En uso diario. Hay tres features activos: `alarmas` (alarmas y remedios con adherencia e historial), `calendario_google` (las reuniones de las cuentas de Google del teléfono suenan como alarmas) y `revision_semanal` (cada semana, qué sonó, qué se ignoró y cuánto tiempo se fue en reuniones, contra la semana anterior, con una nota de intención para la siguiente), cada uno con su spec y sus fixtures en `schema/features/`.
 
 - **Android:** la app los implementa y pasa los fixtures de conformidad.
 - **Servidor:** binario Go con SQLite que corre en Docker Compose (D13). Sincroniza con push/pull y calcula las proyecciones. Exige un token compartido (D20).

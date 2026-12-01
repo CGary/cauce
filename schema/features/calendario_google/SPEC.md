@@ -81,6 +81,7 @@ Convenciones: todo `datetime` es RFC 3339 en UTC (`...Z`). La zona local entra c
 ## 6. Dependencias y efectos sobre otros features
 
 - `alarmas` consume `reunion_sincronizada`, `reunion_eliminada_en_origen` y `aviso_reunion_editado` para hacer sonar el teléfono: los lista en su §3 "Eventos consumidos", su P1 agrega una entrada por reunión con `aviso_en` futuro aplicando la regla de §4 tal cual, y reprograma tras un pull que traiga cualquiera de los tres. Las dos specs se lanzan juntas (`alarmas` v5; la regla 2.11 con `alarmas` v15).
+- `revision_semanal` consume `reunion_sincronizada` y `reunion_eliminada_en_origen` (solo lectura) para contar las reuniones de su semana; repite la definición de calendario propio de P1. Un cambio en esos eventos o en esa definición lanza las dos specs juntas.
 - `agenda` (ROADMAP 8) probablemente los consuma también, más adelante; no entra en este lanzamiento.
 
 ## 7. Fixtures (tests de conformidad)

@@ -1,0 +1,257 @@
+{
+  "projection": "revision_semanal.resumen_semana",
+  "params": {
+    "now": "2026-12-01T12:00:00Z",
+    "tz": "America/La_Paz",
+    "semana": "2026-11-23"
+  },
+  "events": [
+    {
+      "id": "e1",
+      "type": "alarma_creada",
+      "v": 3,
+      "ts": "2026-11-01T10:00:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "titulo": "Límite",
+        "tipo": "otro",
+        "hora": "08:00",
+        "repeticion": {
+          "freq": "DAILY"
+        }
+      }
+    },
+    {
+      "id": "e2",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-23T03:59:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-23T03:59:00Z"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-23T04:01:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-23T03:59:00Z",
+        "accion": "ignorada"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-23T04:00:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-23T04:00:00Z"
+      }
+    },
+    {
+      "id": "e5",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-23T04:02:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-23T04:00:00Z",
+        "accion": "ignorada"
+      }
+    },
+    {
+      "id": "e6",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-30T03:59:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-30T03:59:00Z"
+      }
+    },
+    {
+      "id": "e7",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-30T04:01:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-30T03:59:00Z",
+        "accion": "ignorada"
+      }
+    },
+    {
+      "id": "e8",
+      "type": "alarma_disparada",
+      "v": 1,
+      "ts": "2026-11-30T04:00:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-30T04:00:00Z"
+      }
+    },
+    {
+      "id": "e9",
+      "type": "alarma_atendida",
+      "v": 1,
+      "ts": "2026-11-30T04:02:00Z",
+      "payload": {
+        "alarma_id": "a1",
+        "programada_para": "2026-11-30T04:00:00Z",
+        "accion": "ignorada"
+      }
+    },
+    {
+      "id": "e10",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r1:1",
+        "serie_id": "r1",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r1:1",
+        "inicio": "2026-11-23T03:30:00Z",
+        "fin": "2026-11-23T04:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e11",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r2:1",
+        "serie_id": "r2",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r2:1",
+        "inicio": "2026-11-23T04:00:00Z",
+        "fin": "2026-11-23T04:45:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e12",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r3:1",
+        "serie_id": "r3",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r3:1",
+        "inicio": "2026-11-30T03:30:00Z",
+        "fin": "2026-11-30T04:30:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    },
+    {
+      "id": "e13",
+      "type": "reunion_sincronizada",
+      "v": 1,
+      "ts": "2026-11-20T10:00:00Z",
+      "payload": {
+        "reunion_id": "r4:1",
+        "serie_id": "r4",
+        "cuenta": "yo@example.com",
+        "titulo": "Reunión r4:1",
+        "inicio": "2026-11-30T04:00:00Z",
+        "fin": "2026-11-30T05:00:00Z",
+        "todo_el_dia": false,
+        "recordatorio_min": 10,
+        "estado": "confirmada",
+        "respuesta": "aceptada"
+      }
+    }
+  ],
+  "expected": {
+    "semana": "2026-11-23",
+    "desde": "2026-11-23T04:00:00Z",
+    "hasta": "2026-11-30T04:00:00Z",
+    "en_curso": false,
+    "alarmas": {
+      "disparos": 2,
+      "hecho": 0,
+      "ignoradas": 2,
+      "sin_respuesta": 0,
+      "pospuestas": 0,
+      "mediana_segundos": null,
+      "por_alarma": [
+        {
+          "alarma_id": "a1",
+          "titulo": "Límite",
+          "tipo": "otro",
+          "disparos": 2,
+          "hecho": 0,
+          "ignoradas": 2,
+          "mediana_segundos": null,
+          "atencion": true
+        }
+      ]
+    },
+    "reuniones": {
+      "cantidad": 2,
+      "minutos": 105,
+      "solapes": 0,
+      "por_dia": [
+        {
+          "fecha": "2026-11-23",
+          "cantidad": 1,
+          "minutos": 45
+        },
+        {
+          "fecha": "2026-11-24",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-25",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-26",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-27",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-28",
+          "cantidad": 0,
+          "minutos": 0
+        },
+        {
+          "fecha": "2026-11-29",
+          "cantidad": 1,
+          "minutos": 60
+        }
+      ]
+    },
+    "anterior": {
+      "disparos": 1,
+      "ignoradas": 1,
+      "reuniones_cantidad": 1,
+      "reuniones_minutos": 60
+    },
+    "nota": null,
+    "nota_anterior": null
+  }
+}

@@ -24,6 +24,7 @@ import (
 	"cauce/server/internal/core/projection"
 	"cauce/server/internal/core/store"
 	"cauce/server/internal/projections"
+	"cauce/server/internal/revision_semanal"
 	syncapi "cauce/server/internal/sync"
 )
 
@@ -76,6 +77,7 @@ func newHarness(t *testing.T) *harness {
 	registry := projection.NewRegistry()
 	registry.MustRegister(alarmas.Projections()...)
 	registry.MustRegister(calendario_google.Projections()...)
+	registry.MustRegister(revision_semanal.Projections()...)
 	clock := &fakeClock{t: time.Date(2026, 11, 24, 13, 0, 0, 0, time.UTC)}
 	pusher := &syncapi.Pusher{Store: st, Validator: validator, Now: clock.Now}
 	mux := http.NewServeMux()
@@ -702,6 +704,9 @@ func TestNoInputNeverBlocks(t *testing.T) {
 		{"alarmas", "historial"},
 		{"reuniones", "list"},
 		{"reuniones", "aviso", "--serie-id", "none", "--apagado", "--dry-run"},
+		{"revision", "semana"},
+		{"revision", "lista"},
+		{"revision", "registrar", "--semana", "2026-11-23", "--nota", "x", "--dry-run"},
 		{"plan", "show", "--plan-id", "alm_20200101_001"},
 		{"plan", "apply", "--plan-id", "alm_20200101_001", "--apply"},
 		{"alarmas", "create"},

@@ -25,6 +25,7 @@ import (
 	"cauce/server/internal/core/projection"
 	"cauce/server/internal/core/store"
 	"cauce/server/internal/projections"
+	"cauce/server/internal/revision_semanal"
 	syncapi "cauce/server/internal/sync"
 	"cauce/server/internal/worker"
 )
@@ -106,6 +107,7 @@ func run() error {
 	registry := projection.NewRegistry()
 	registry.MustRegister(alarmas.Projections()...)
 	registry.MustRegister(calendario_google.Projections()...)
+	registry.MustRegister(revision_semanal.Projections()...)
 
 	pusher := &syncapi.Pusher{Store: st, Validator: validator}
 	puller := &syncapi.Puller{Store: st}

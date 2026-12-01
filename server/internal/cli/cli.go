@@ -462,6 +462,7 @@ func buildCommands() []*command {
 	out = append(out, alarmasCommands()...)
 	out = append(out, readCommands()...)
 	out = append(out, reunionesCommands()...)
+	out = append(out, revisionCommands()...)
 	out = append(out, planCommands()...)
 	return out
 }

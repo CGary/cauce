@@ -166,6 +166,7 @@ Todo resto de RRULE (`YEARLY`, `BYHOUR`, `BYSETPOS`, `EXDATE`, varios valores en
 ## 6. Dependencias y efectos sobre otros features
 
 - `alarmas` consume los tres eventos de `calendario_google` (§3); un cambio en ellos lanza las dos specs juntas.
+- `revision_semanal` consume `alarma_creada`, `alarma_modificada`, `alarma_disparada` y `alarma_atendida` (solo lectura) para contar en su semana qué sonó, qué se ignoró y cuánto se tardó en responder; repite la lectura de P4 `historial_disparos`. Un cambio en esos eventos o en esa lectura lanza las dos specs juntas.
 - `agenda` (futuro) probablemente consuma `alarma_creada` para mostrar reuniones en el día. Mientras no exista, nada.
 
 ## 7. Fixtures (tests de conformidad)

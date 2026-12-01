@@ -98,4 +98,5 @@ dependencies {
     // Test-only aggregation: the conformance runner dispatches through every feature's projections.
     testImplementation(project(":feature:alarmas"))
     testImplementation(project(":feature:calendario_google"))
+    testImplementation(project(":feature:revision_semanal"))
 }

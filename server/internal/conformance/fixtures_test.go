@@ -9,6 +9,7 @@ import (
 	"cauce/server/internal/conformance"
 	"cauce/server/internal/core/event"
 	"cauce/server/internal/core/projection"
+	"cauce/server/internal/revision_semanal"
 )
 
 // TestContractFixtures runs every repository fixture through its projection and
@@ -33,6 +34,7 @@ func TestContractFixtures(t *testing.T) {
 	registry := projection.NewRegistry()
 	registry.MustRegister(alarmas.Projections()...)
 	registry.MustRegister(calendario_google.Projections()...)
+	registry.MustRegister(revision_semanal.Projections()...)
 
 	for feature, files := range cases {
 		feature, files := feature, files

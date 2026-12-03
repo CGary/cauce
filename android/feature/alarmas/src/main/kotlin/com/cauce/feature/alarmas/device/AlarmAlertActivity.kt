@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The full-screen UI behind the notification's `fullScreenIntent` (SPEC 2.3): shows over the
- * lock screen with the two actions, Hecho and Posponer 10 min. Both need a ~1 s hold
+ * lock screen with the two actions, Hecho and Posponer 10 min. Both need a 0.8 s hold
  * ([HoldButton]) so pocket touches cannot attend the alarm (SPEC §8); they run the exact same
  * logic as the notification actions.
  */
@@ -154,7 +154,7 @@ private fun AlarmAlertScreen(alarmaId: String, programadaPara: String, onDone: (
             fill = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f),
         )
         Text(
-            text = "Mantén presionado 1 segundo",
+            text = "Mantén presionado un momento",
             style = MaterialTheme.typography.bodyMedium,
             color = if (hint) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

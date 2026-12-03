@@ -34,7 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** SPEC 2.3/§8: how long Hecho and Posponer must be held on the alarm screen. */
-internal const val HOLD_MILLIS = 1_000
+internal const val HOLD_MILLIS = 800
 
 /**
  * A button that only acts after being held for [HOLD_MILLIS], so touches in a pocket cannot
